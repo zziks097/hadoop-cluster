@@ -1,0 +1,33 @@
+---
+# rolling upgrade Kafka
+# phase 1: upgrade jars and set inter.broker.protocol.version to OLD (rollback still possible)
+# define old_proto_version when running playbook
+# see https://docs.confluent.io/current/installation/upgrade.html
+
+- hosts: kafka
+  serial: 1
+  become: yes
+  vars:
+    env_name: default
+
+  roles:
+  - role: kafka
+
+  post_tasks:
+          #  - name: "shutdown {{ inventory_hostname}} broker"
+          #    service:
+          #      name: "kafka-{{ env_name }}"
+          #      state: stopped
+          #
+  - name: "set protocol version to {{ old_proto_version }}"
+    lineinfile:
+      path: "/etc/kafka-{{ env_name }}/server.properties"
+      regexp: '^inter\.broker\.protocol\.version='
+      line: "inter.broker.protocol.version={{ old_proto_version }}"
+      state: present
+
+  - name: "restart {{ inventory_hostname}} broker"
+    service:
+      name: "kafka-{{ env_name }}"
+      state: restarted
+

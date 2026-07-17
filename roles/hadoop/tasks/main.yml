@@ -1,0 +1,204 @@
+---
+
+- name: Stop the executing
+  fail:
+    msg: Stop! This playbook is not intended for analytics-offline and analytics-sandbox clusters. For a-offline и a-sandbox use https://git.crptech.ru/anst/hadoop-cluster
+  when:
+    - project_stand in ['analytics-offline', 'analytics-sandbox']
+
+- name: download Hadoop
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/hadoop/hadoop-{{ hadoop_version }}.tar.gz"
+    dest: "{{ hadoop_download_dir }}/hadoop-{{ hadoop_version }}.tar.gz"
+    timeout: 60
+    validate_certs: false
+
+- name: install tar
+  package:
+    name: tar
+    state: present
+  when: ansible_os_family != 'Elbrus'
+
+- name: unpack Hadoop
+  unarchive:
+    copy: no
+    src: "{{ hadoop_download_dir }}/hadoop-{{ hadoop_version }}.tar.gz"
+    dest: "{{ hadoop_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: install rsync
+  apt:
+    name: rsync
+
+- name: create {{ hadoop_distr_prefix }}
+  shell: rsync -av --exclude=conf/ {{ hadoop_unarchive_prefix }}/hadoop-{{ hadoop_version }}/ {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/ creates={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}
+
+- name: create a -current link
+  file: state=link src={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }} dest={{ hadoop_distr_prefix }}-{{ env_name }}-current
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: add Hadoop user
+  user: name={{ hadoop_user }} shell={{ hadoop_user_shell }} state=present
+
+- name: make {{ hadoop_var_prefix }}
+  file: path={{ hadoop_var_prefix }} state=directory owner={{ hadoop_user }} group={{ hadoop_user }} mode=0755
+
+
+- name: make {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf
+  file: path={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf state=directory owner={{ hadoop_user }} group={{ hadoop_user }} mode=0755
+
+- name: make /etc/hadoop-{{ env_name }}
+  file: path=/etc/hadoop-{{ env_name }} state=directory owner=root group=root mode=0755
+
+- name: put /etc/hadoop-{{ env_name }}/core-site.xml
+  template: src=core-site.xml dest=/etc/hadoop-{{ env_name }}/core-site.xml owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/core-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/core-site.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/core-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/hdfs-site.xml
+  template: src=hdfs-site.xml dest=/etc/hadoop-{{ env_name }}/hdfs-site.xml owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hdfs-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/hdfs-site.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hdfs-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/hadoop-env.sh
+  template: src=hadoop-env.sh dest=/etc/hadoop-{{ env_name }}/hadoop-env.sh owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hadoop-env.sh
+  file: state=link src=/etc/hadoop-{{ env_name }}/hadoop-env.sh dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hadoop-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/log4j.properties
+  template: src=log4j.properties dest=/etc/hadoop-{{ env_name }}/log4j.properties owner=root group=root mode=0644
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/log4j.properties
+  file: state=link src=/etc/hadoop-{{ env_name }}/log4j.properties dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/log4j.properties
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/hadoop-metrics.properties
+  template: src=hadoop-metrics.properties dest=/etc/hadoop-{{ env_name }}/hadoop-metrics.properties owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hadoop-metrics.properties
+  file: state=link src=/etc/hadoop-{{ env_name }}/hadoop-metrics.properties dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/hadoop-metrics.properties
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hadoop-{{ env_name }}/jmx_prometheus_javaagent.yaml"
+  template: src=jmx_prometheus_javaagent.yaml dest=/etc/hadoop-{{ env_name }}/jmx_prometheus_javaagent.yaml owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/jmx_prometheus_javaagent.yaml
+  file: state=link src=/etc/hadoop-{{ env_name }}/jmx_prometheus_javaagent.yaml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/jmx_prometheus_javaagent.yaml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/yarn-env.sh
+  template: src=yarn-env.sh dest=/etc/hadoop-{{ env_name }}/yarn-env.sh owner=root group=root mode=0644 backup=yes
+  when: (disable_yarn|default(False) == False)
+
+- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-env.sh
+  file: state=link src=/etc/hadoop-{{ env_name }}/yarn-env.sh dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-env.sh
+  when: (disable_yarn|default(False) == False)
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/yarn-site.xml
+  template: src=yarn-site.xml dest=/etc/hadoop-{{ env_name }}/yarn-site.xml owner=root group=root mode=0644 backup=yes
+  when: (disable_yarn|default(False) == False)
+
+- name: put {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/yarn-site.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-site.xml
+  when: (disable_yarn|default(False) == False)
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hadoop-{{ env_name }}/mapred-site.xml
+  template: src=mapred-site.xml dest=/etc/hadoop-{{ env_name }}/mapred-site.xml owner=root group=root mode=0644 backup=yes
+  when: (disable_yarn|default(False) == False)
+
+- name: put {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/mapred-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/mapred-site.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/mapred-site.xml
+  when: (disable_yarn|default(False) == False)
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+#- name: put /etc/hadoop-{{ env_name }}/mapred-env.sh
+#  template: src=mapred-env.sh dest=/etc/hadoop-{{ env_name }}/mapred-env.sh owner=root group=root mode=0644 backup=yes
+#  when: (disable_yarn|default(False) == False)
+
+#- name: link {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/mapred-env.sh
+#  file: state=link src=/etc/hadoop-{{ env_name }}/mapred-env.sh dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/mapred-env.sh
+#  when: (disable_yarn|default(False) == False)
+#  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/Linux-amd64-64
+  file: state=directory path={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/Linux-amd64-64
+
+- name: make {{ hadoop_log_dir }}
+  file: path={{ hadoop_log_dir }} state=directory owner={{ hadoop_user }} group={{ hadoop_user }} mode=0755
+
+- name: make a link to libhadoop.so
+  file: state=link src={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/libhadoop.so dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/Linux-amd64-64/libhadoop.so
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: make a link to libhdfs.so
+  file: state=link src={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/libhdfs.so dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/Linux-amd64-64/libhdfs.so
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: download the Prom JMX exporter
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/prometheus/jmx_prometheus_javaagent-0.3.1.jar"
+    dest: "{{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/jmx_prometheus_javaagent-0.3.1.jar"
+    timeout: 60
+    validate_certs: false
+
+- name: put yarn-exclusion list
+  template: src=yarn-exclusion-list dest=/etc/hadoop-{{ env_name }}/yarn-exclusion-list backup=yes
+
+- name: link /etc/hadoop-{{ env_name }}/yarn-exclusion-list
+  file: state=link src=/etc/hadoop-{{ env_name }}/yarn-exclusion-list dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-exclusion-list
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hosts with Kafka MDLP spoofing and all hosts claster
+  template: src=hosts dest=/etc/hosts owner=root group=root mode=0644
+  when: kafka_hosts is defined
+
+- name: put topology_script.py
+  template: src=topology_script.py dest=/etc/hadoop-{{ env_name }}/topology_script.py owner=root group=root mode=0755
+  when:
+    - topology_mappings_py|default(false)|bool == true
+
+- name: put topology_mappings.data
+  template: src=topology_mappings.data dest=/etc/hadoop-{{ env_name }}/topology_mappings.data owner=root group=root mode=0644
+  when:
+    - topology_mappings_py|default(false)|bool == true
+
+
+- name: put rack-topology.sh
+  template: src=rack-topology.sh dest=/etc/hadoop-{{ env_name }}/rack-topology.sh owner=root group=root mode=0755
+  when:
+    - topology_mappings_sh|default(false)|bool == true
+
+- name: put rack_topology.data
+  template: src=rack_topology.data dest=/etc/hadoop-{{ env_name }}/rack_topology.data owner=root group=root mode=0644
+  when:
+    - topology_mappings_sh|default(false)|bool == true
+
+- name: copy file for greylog
+  template: src=syslog_to_greylog.conf dest=/etc/rsyslog.d/syslog_to_greylog.conf owner=root group=root mode=0644
+  when: grey_log_enable is defined
+  register: syslog_to_greylog
+
+- name: copy rsyslog.conf for greylog
+  template: src=rsyslog.conf dest=/etc/rsyslog.conf owner=root group=root mode=0644
+  when: grey_log_enable is defined
+  register: greylog
+
+
+- name: " add {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin to PATH"
+  copy:
+    dest: /etc/profile.d/hadoop.sh
+    mode: 0644
+    content: |
+      export PATH=${PATH}:{{ hadoop_distr_prefix }}-{{ env_name }}-current/bin
+  when: ansible_distribution == 'Ubuntu'
+

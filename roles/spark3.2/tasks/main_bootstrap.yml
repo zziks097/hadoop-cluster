@@ -1,0 +1,60 @@
+---
+- name: "Create dir hdfs spark3.2"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir /spark3.2"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: "Create dir hdfs spark3.2/jars"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir /spark3.2/jars"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: "Create dir hdfs spark3.2/yarn"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir /spark3.2/yarn"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+
+- name: "Chown dir spark3.2"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -chown -R hadoop:supergroup /spark3.2"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: "Chmod dir spark3.2"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -chmod -R 775 /spark3.2"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+
+- name: "Create dir hdfs spark3.2-logs"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir /spark3.2-logs"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+
+- name: "Chown dir spark3.2-logs"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -chown -R hadoop:supergroup /spark3.2-logs"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+
+- name: "Chmod dir spark3.2-logs"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -chmod -R 775 /spark3.2-logs"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true

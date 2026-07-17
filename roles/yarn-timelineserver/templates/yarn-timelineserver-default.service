@@ -1,0 +1,14 @@
+[Unit]
+Description=yarn-timelineserver
+After=network.target
+
+[Service]
+Type=forking
+User={{ hadoop_user }}
+Group={{ hadoop_user }}
+ExecStart={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/sbin/yarn-daemon.sh start timelineserver
+ExecStop={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/sbin/yarn-daemon.sh stop timelineserver
+#PIDFile=/tmp/yarn-timelineserver.pid
+
+[Install]
+WantedBy=multi-user.target

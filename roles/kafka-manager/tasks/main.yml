@@ -1,0 +1,63 @@
+- set_fact:
+    kafka_manager_package: "kafka-manager-3.0.0.5.tar.gz"
+    kafka_manager_app_path: "/opt/cmak-3.0.0.5"
+    kafka_manager_application_conf_path: "/etc/cmak-3.0.0.5"
+
+- name: check kafka-manager package
+  stat: path=/opt/kafka-manager-3.0.0.5.tar.gz
+  register: kafka_manager_package_exists
+
+- name: download kafka-manager
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/kafka-manager/kafka-manager-3.0.0.5.tar.gz"
+    dest: "/opt/kafka-manager-3.0.0.5.tar.gz"
+    timeout: 60
+    validate_certs: false
+  when: not kafka_manager_package_exists.stat.exists
+
+- name: create kafka dir
+  file: path={{ kafka_manager_app_path }} state=directory owner=kafka group=kafka mode=0755
+
+- name: unpack kafka-manager
+  unarchive:
+    copy: no
+    src: "/opt/kafka-manager-3.0.0.5.tar.gz"
+    dest: "{{ kafka_manager_app_path }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put {{ kafka_manager_app_path }}/conf/application.conf
+  template: src=application.conf dest={{ kafka_manager_app_path }}/conf/application.conf owner=kafka group=kafka mode=0644 backup=yes
+
+- name: chown {{ kafka_manager_app_path }}
+  shell: chown -R kafka:kafka {{ kafka_manager_app_path }}
+
+- name: put kafka-manager systemd unit file to its destination
+  template: src=kafka-manager.service dest=/etc/systemd/system/kafka-manager.service owner=root group=root mode=0644
+  register: roles_kafka_manager_service_register
+
+- name: "Reload skafka-manager.service systemd unit"
+  systemd:
+    daemon_reload: yes
+  when: roles_kafka_manager_service_register.changed
+
+- name: enable kafka-manager.servicee
+  service: name=kafka-manager.service enabled=yes state=started
+
+
+# START JAVA 11
+- name: download java 11
+  get_url:
+    url: "https://nexus.crpt.tech/repository/analytics-team-raw/oracle-jdk-11/jdk-11.0.12_linux-x64_bin.tar.gz"
+    dest: "/usr/lib/jvm/"
+    timeout: 60
+    validate_certs: false
+  when: java11 is defined
+
+- name: unpack java 11
+  unarchive:
+    copy: no
+    src: "/usr/lib/jvm/jdk-11.0.12_linux-x64_bin.tar.gz"
+    dest: "/usr/lib/jvm/"
+  when: java11 is defined
+
+# STOP JAVA 11

@@ -1,0 +1,120 @@
+---
+- name: create the name dirs
+  file: path={{ item }} state=directory owner={{ hadoop_user }} group={{ hadoop_user }}
+  with_items: "{{ hdfs_namenode_name_dirs }}"
+
+- name: create {{ hadoop_var_prefix }}/dfs
+  file: state=directory dest={{ hadoop_var_prefix }}/dfs owner={{ hadoop_user }} group={{ hadoop_user }}
+
+- name: create {{ hadoop_var_prefix }}/dfs/name
+  file: state=directory dest={{ hadoop_var_prefix }}/dfs/name owner={{ hadoop_user }} group={{ hadoop_user }}
+
+- name: put dfs-exclusion list
+  template: src=dfs-exclusion-list dest=/etc/hadoop-{{ env_name }}/dfs-exclusion-list owner=root group=root mode=0644 backup=yes
+  when: dfs_hosts_exclude is undefined
+
+- name: link /etc/hadoop-{{ env_name }}/dfs-exclusion-list
+  file: state=link src=/etc/hadoop-{{ env_name }}/dfs-exclusion-list dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/dfs-exclusion-list
+  when: dfs_hosts_exclude is undefined
+
+
+- name: put dfs.hosts.exclude (new json)
+  template: src=dfs.hosts.exclude dest=/etc/hadoop-{{ env_name }}/dfs.hosts.exclude owner=root group=root mode=0644 backup=yes
+  when: dfs_hosts_exclude is defined
+
+- name: link /etc/hadoop-{{ env_name }}/dfs.hosts.exclude (for new json)
+  file: state=link src=/etc/hadoop-{{ env_name }}/dfs.hosts.exclude dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/dfs.hosts.exclude
+  when: dfs_hosts_exclude is defined
+
+
+- name: put systemd unit file to its destination
+  template: src=hdfs-namenode.service dest=/etc/systemd/system/hdfs-namenode-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and ansible_distribution_version is version_compare('16.04', '>=')"
+  notify: systemctl daemon-reload
+
+#- name: print debug
+#  debug:
+#    msg: "dirs: {{ hdfs_namenode_name_dirs | map('regex_replace', '(.*)', '\\1/current') | join(' ') }}"
+
+- name: check if [hdfs_namenode_name_dirs]/dfs/name/current exists on all nodes
+  shell:
+    cmd: "ls -dl {{ hdfs_namenode_name_dirs | map('regex_replace', '(.*)', '\\1/current') | join(' ') }} | wc -l"
+  register: nnpath_exists
+  failed_when: false
+  changed_when: false
+  check_mode: no
+
+- name: print result
+  debug: msg="nnpath_exists - {{ nnpath_exists | to_nice_json }}"
+
+- name: print check
+  debug:
+     msg: "will format NN {{ inventory_hostname }}"
+  when: nnpath_exists.stdout == '0'
+
+- name: format first namenode
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  shell: |
+    yes Y | {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/hdfs namenode -format
+    yes Y | {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/hdfs zkfc -formatZK
+  when:
+  - nnpath_exists.stdout == "0"
+  - inventory_hostname == groups[hdfs_namenodes_group_name][0]
+  - hadoop_upgrade is not defined
+  - hadoop_namenode_noinit is not defined
+  - hdfs_start_first_nn | bool
+
+- name: enable & start hdfs-namenode service on first namenode
+  service: name=hdfs-namenode-{{ env_name }} enabled=yes state=started
+  when:
+  - ansible_distribution == 'Ubuntu'
+  - ansible_distribution_version is version_compare('16.04', '>=')
+  - inventory_hostname == groups[hdfs_namenodes_group_name][0]
+  - hadoop_upgrade is not defined
+  - hadoop_namenode_noinit is not defined
+  - hdfs_start_first_nn | bool
+
+- name: format secondary namenodes
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  shell: |
+    yes Y | {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/hdfs namenode -bootstrapStandby
+  when:
+  - nnpath_exists.stdout == '0'
+  - inventory_hostname != groups[hdfs_namenodes_group_name][0]
+  - hadoop_upgrade is not defined
+  - hdfs_start_secondary_nn | bool
+
+- name: enable & start hdfs-namenode service on secondary namenodes
+  service: name=hdfs-namenode-{{ env_name }} enabled=yes state=started
+  when:
+  - ansible_distribution == 'Ubuntu'
+  - ansible_distribution_version is version_compare('16.04', '>=')
+  - inventory_hostname != groups[hdfs_namenodes_group_name][0]
+  - hadoop_upgrade is not defined
+  - hadoop_namenode_noinit is not defined
+  - hdfs_start_secondary_nn | bool
+
+- name: put {{ hadoop_distr_prefix }}/bin/namenode_start.sh
+  template: src=namenode_start.sh dest={{ hadoop_distr_prefix }}/bin/namenode_start.sh
+  when: "ansible_os_family == 'Elbrus'"
+
+- name: chmod {{ hadoop_distr_prefix }}/bin/namenode_start.sh
+  shell: chmod 0755 {{ hadoop_distr_prefix }}/bin/namenode_start.sh
+  when: "ansible_os_family == 'Elbrus'"
+
+- name: copy set rsyslog for greylog
+  template: src=rsyslog dest=/etc/logrotate.d/rsyslog owner=root group=root mode=0644
+  when: grey_log_enable is defined
+  register: greylog
+
+- name: copy logrotate cron.hourly
+  shell: cp /etc/cron.daily/logrotate /etc/cron.hourly/logrotate
+  when: grey_log_enable is defined
+
+- name: Restart service rsyslog
+  service:
+    name: rsyslog
+    state: restarted
+  when: grey_log_enable is defined

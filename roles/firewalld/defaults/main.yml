@@ -1,0 +1,10 @@
+firewalld_disable: False
+firewalld:
+  open_ports:
+    - 22/tcp
+  trusted_interfaces: []
+  masq_zones: []
+  external_interfaces: []
+  forwarded_ports: []
+  rich_rules: []
+  direct_rules: []

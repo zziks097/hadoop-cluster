@@ -1,0 +1,102 @@
+---
+#yarn_aux_services_has_spark_shuffle: false
+timeline_service_enabled: false
+hadoop_java_home: /usr/lib/jvm/java-8-openjdk-amd64
+hadoop_heapsize: 4000
+yarn_heapsize: 8000
+hadoop_distr_prefix: /opt/hadoop
+hadoop_user_shell: /usr/sbin/nologin
+hadoop_unarchive_prefix: /opt
+hadoop_download_dir: /opt
+env_name: default
+hadoop_var_prefix: /var/hadoop
+hadoop_log_dir: "{{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/logs"
+
+log4j_threshold: ALL
+syslog_yes: true
+hadoop_root_logger: INFO,console
+hadoop_security_logger: INFO,RFAS
+hdfs_audit_logger: INFO,NullAppender
+
+journalnode_http_port: 8480
+journalnode_port: 8485
+
+namenode_rpc_port: 8020
+namenode_http_port: 50070
+dfs_namenode_handler_count: 20
+
+datanode_http_port: 50075
+datanode_port: 50010
+datanode_ipc_port: 50020
+dfs_datanode_handler_count: 30
+dfs_datanode_max_transfer_threads: 4096
+dfs_client_file_block_storage_locations_num_threads: 10
+io_file_buffer_size: 4096
+dfs_client_write_packet_size: 65536
+dfs_datanode_peer_stats_enabled: false
+dfs_client_block_write_replace_datanode_on_failure_best_effort: false
+dfs_client_datanode_restart_timeout: 30
+dfs_client_use_datanode_hostname: false
+dfs_namenode_audit_log_async: false
+hadoop_security_groups_cache_secs: 300
+hadoop_security_groups_negative_cache_secs: 30
+dfs_blockreport_split_threshold: 1000000
+dfs_blockreport_intervalMsec: 21600000
+dfs_blockreport_incremental_intervalMsec: 0
+dfs_namenode_accesstime_precision: 3600000
+fs_trash_checkpoint_interval: 0
+fs_trash_interval: 0
+dfs_client_socket_timeout: 60000
+dfs_datanode_socket_write_timeout: 480000
+topology_mappings_py: false
+topology_mappings_sh: false
+
+
+yarn_ha_enabled: true
+yarn_resourcemanager_resourcetracker_port: 8031
+yarn_resourcemanager_port: 8032
+yarn_resourcemanager_scheduler_port: 8030
+yarn_resourcemanager_webapp_port: 8088
+yarn_resourcemanager_admin_port: 8033
+yarn_nodemanager_localizer_port: 8040
+yarn_nodemanager_webapp_port: 8042
+yarn_nodemanager_port: 0
+jobhistory_port: 10020
+jobhistory_webapp_port: 19888
+yarn_shuffle_port: 13562
+jobhistory_admin_port: 10033
+yarn_nodemanager_total_mem: 50000
+yarn_nodemanager_vcores: 8
+yarn_scheduler_min_mem: 2500
+yarn_scheduler_max_mem: 8192
+yarn_mapreduce_map_mem: 4096
+yarn_mapreduce_reduce_mem: 8192
+yarn_prometheus_enabled: false
+yarn_mapreduce_map_xmx: "-Xmx6000m"
+yarn_mapreduce_reduce_xmx: "-Xmx6000m"
+mapred_mapreduce_map_mem: 4096
+mapred_mapreduce_reduce_mem: 8192
+mapred_mapreduce_map_xmx: "-Xmx3000m"
+mapred_mapreduce_reduce_xmx: "-Xmx6000m"
+mapreduce_job_heap_memory_mb_ratio: 0.8
+yarn_resourcemanager_am_max_attempts: 2
+yarn_nodemanager_resource_percentage_physical_cpu_limit: 100
+yarn_nodemanager_disk_health_checker_max_disk_utilization_per_disk_percentage: 90.0
+yarn_nodemanager_disk_health_checker_min_free_space_per_disk_mb: 0
+yarn_nodemanager_recovery_enabled: false
+yarn_nodemanager_recovery_dir: ${hadoop.tmp.dir}/yarn-nm-recovery
+yarn_nodemanager_recovery_supervised: false
+yarn_nodemanager_address: ${yarn.nodemanager.hostname}:0
+yarn_resourcemanager_state_store_max_completed_applications: "${yarn.resourcemanager.max-completed-applications}"
+yarn_resourcemanager_system_metrics_publisher_enabled: false
+yarn_system_metrics_publisher_enabled: false
+yarn_timeline_store: /tmp/hadoop-yarn/leveldb-timeline-store
+mapreduce_map_maxattempts: 4
+mapreduce_task_timeout: 600000
+mapreduce_job_queuename: default
+
+dfs_namenode_acls_enabled: false
+dfs_datanode_directoryscan_threads: 1
+dfs_client_read_shortcircuit_streams_cache_size: 256
+dfs_datanode_fileio_profiling_sampling_fraction: 0
+is2KafkaZookeperCluster: false

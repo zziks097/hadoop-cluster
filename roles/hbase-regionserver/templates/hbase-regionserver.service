@@ -1,0 +1,19 @@
+[Unit]
+Description=HBase Regionserver Service
+Documentation=https://github.com/gitinsky/ansible-role-hbase-regionserver
+
+[Service]
+LimitNOFILE={{ hbase_regionserver_nofile }}
+LimitNPROC={{ hbase_regionserver_nproc }}
+LimitSIGPENDING={{ hbase_regionserver_nproc }}
+Type=simple
+User={{ hadoop_user }}
+Group={{ hadoop_user }}
+ExecStart={{ hbase_distr_prefix }}-{{ env_name }}-current/bin/hbase --config /etc/hbase-default regionserver start
+TimeoutSec=infinity
+StandardOutput=journal
+StandardError=journal
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

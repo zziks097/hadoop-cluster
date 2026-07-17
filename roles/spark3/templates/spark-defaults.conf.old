@@ -1,0 +1,86 @@
+# Default system properties included when running spark-submit.
+# This is useful for setting default environmental settings.
+
+spark.master                       yarn
+
+#Spark History
+spark.eventLog.enabled             true
+spark.eventLog.dir                 hdfs://{{ spark_hdfs_nameservice_id }}/spark3-logs
+spark.history.provider             org.apache.spark.deploy.history.FsHistoryProvider
+spark.history.fs.logDirectory      hdfs://{{ spark_hdfs_nameservice_id }}/spark3-logs
+spark.history.fs.update.interval   10s
+spark.history.ui.port              {{ spark3_history_ui_port }}
+spark.history.fs.cleaner.enabled 	true
+spark.history.fs.cleaner.maxAge 	7d
+spark.history.fs.cleaner.interval 	1d
+
+spark.yarn.historyServer.address 	{{ spark3_history_server_address }}:{{ spark3_history_ui_port }}
+# {% if spark3_history_server_address is defined %}
+# spark.yarn.services                 org.apache.spark.deploy.yarn.history.YarnHistoryService
+# spark.yarn.historyServer.address 	{{ spark3_history_server_address }}:{{ spark3_history_ui_port }}
+# {% endif %}
+
+{% if spark3_serializer is defined %}
+spark.serializer                 {{ spark3_serializer }}
+{% endif %}
+
+{% if spark3_executor_memory is defined %}
+spark.executor.memory              {{ spark3_executor_memory }}
+{% endif %}
+{% if spark3_yarn_executor_memory_overhead is defined %}
+spark.yarn.executor.memoryOverhead              {{ spark3_yarn_executor_memory_overhead }}
+{% endif %}
+spark.driver.maxResultSize         7168m
+{% if spark3_driver_memory %}
+spark.driver.memory                {{ spark3_driver_memory }}
+{% endif %}
+{% if spark3_yarn_am_memory %}
+spark.yarn.am.memory                {{ spark3_yarn_am_memory }}
+{% endif %}
+
+# spark.executor.extraJavaOptions  -XX:+PrintGCDetails -Dkey=value -Dnumbers="one two three"
+# spark.yarn.archive               hdfs://spark/spark-libs.jar
+{% if spark3_yarn_archive is defined %}
+spark.yarn.archive		{{ spark3_yarn_archive }}
+{% elif spark3_yarn_jars is defined %}
+spark.yarn.jars		{{ spark3_yarn_jars }}
+{% endif %}
+{% if spark3_rpc_message_maxSize is defined %}
+spark.rpc.message.maxSize          {{ spark3_rpc_message_maxSize }}
+{% endif %}
+{% if spark3_jars is defined %}
+spark.jars		{{ spark3_jars }}
+{% endif %}
+
+
+
+# Spark dynamic allocation
+spark.dynamicAllocation.enabled    {{ spark3_dynamicAllocation_enabled }}
+spark.shuffle.service.enabled      {{ spark3_shuffle_service_enabled }}
+spark.dynamicAllocation.executorIdleTimeout       600s
+spark.dynamicAllocation.cachedExecutorIdleTimeout 3600s
+spark.network.timeout              900s
+
+
+{% if spark3_executor_extraclasspath is defined %}
+spark.executor.extraClassPath	  {{ spark3_executor_extraclasspath }}
+{% endif %}
+{% if spark3_driver_extraclasspath is defined %}
+spark.driver.extraClassPath	  {{ spark3_driver_extraclasspath }}
+{% endif %}
+
+{% if spark_hadoop_security_credential is defined %}
+spark.hadoop.hadoop.security.credential.provider.path {{ spark_hadoop_security_credential }}
+{% endif %}
+
+{% if spark_metrics_enabled  %}
+spark.executor.processTreeMetrics.enabled true
+spark.metrics.namespace {% raw %} ${spark.yarn.queue}---${spark.app.name}---${spark.app.id} {% endraw %}
+
+spark.sql.streaming.metricsEnabled true
+{% endif %}
+
+
+
+
+

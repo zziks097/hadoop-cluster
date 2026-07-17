@@ -1,0 +1,7 @@
+- name: restart kafka
+  systemd:
+    name: kafka-{{ env_name }}
+    state: restarted
+
+- name: systemctl daemon-reload
+  shell: "systemctl daemon-reload"

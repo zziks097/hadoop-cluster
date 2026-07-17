@@ -1,0 +1,8 @@
+---
+env_name: default
+hadoop_distr_prefix: /opt/hadoop
+hadoop_var_prefix: /var/hadoop
+hdfs_start_datanode: true
+syslog_dn_size: 4M
+syslog_dn_maxsize: 5M
+hdfs_datanode_nofile: 65535

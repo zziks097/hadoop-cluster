@@ -1,0 +1,555 @@
+<?xml version="1.0"?>
+<configuration>
+{% if yarn_ha_enabled | default(false) %}
+<!-- YARN HA configuration -->
+
+<property>
+  <name>yarn.resourcemanager.ha.enabled</name>
+  <value>true</value>
+</property>
+<property>
+ <name>yarn.resourcemanager.recovery.enabled</name>
+ <value>true</value>
+</property>
+<property>
+  <name>yarn.resourcemanager.cluster-id</name>
+  <value>{{ hdfs_nameservice_id }}</value>
+</property>
+<property>
+  <name>yarn.resourcemanager.ha.rm-ids</name>
+  <value>{{ groups['yarn-resourcemanager'] | map('extract', hostvars, 'rm_id') | join(',') }}</value>
+</property>
+
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.hostname.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}</value>
+</property>
+{% endfor %}
+
+<property>
+ <name>yarn.resourcemanager.store.class</name>
+ <value>org.apache.hadoop.yarn.server.resourcemanager.recovery.ZKRMStateStore</value>
+</property>
+
+<property>
+  <name>yarn.resourcemanager.zk-address</name>
+{% if is2KafkaZookeperCluster == false %}
+  <value>{{ zookeeper_quorum }}</value>
+{% else %}
+  <value>{{ groups['zookeepers-hadoop'] | map('extract', hostvars, 'ansible_host') | join(',') }}</value>
+{% endif %}
+</property>
+{% endif %}
+
+<!-- Site specific YARN configuration properties -->
+
+<property>
+  <name>yarn.scheduler.capacity.root.queues</name>
+  <value>default</value>
+  <description>The queues at the this level (root is the root queue).</description>
+</property>
+
+<property>
+  <name>yarn.scheduler.capacity.root.default.capacity</name>
+  <value>100</value>
+  <description>Capacity of the queue (sum of all capacities shoud be 100).</description>
+</property>
+
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.resource-tracker.address.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}:{{ yarn_resourcemanager_resourcetracker_port }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.resource-tracker.address</name>
+  <value>{{ yarn_resourcemanager }}:{{ yarn_resourcemanager_resourcetracker_port }}</value>
+  <description>Tracker address.</description>
+</property>
+{%endif %}
+
+<property>
+  <name>yarn.log-aggregation-enable</name>
+  <value>true</value>
+  <description>Whether to enable log aggregation.</description>
+</property>
+
+{% if yarn_log_server_url is defined %}
+<property>
+  <name>yarn.log.server.url </name>
+  <value>{{ yarn_log_server_url }}</value>
+</property>
+{% endif %}
+
+<property>
+  <name>yarn.log-aggregation.retain-seconds</name>
+  <value>604800</value>
+  <description>How long to keep aggregation logs before deleting them.</description>
+</property>
+
+<property>
+  <name>yarn.nodemanager.remote-app-log-dir</name>
+  <value>/var/log/hadoop-yarn/apps</value>
+  <description>The directory where logs are aggregated.</description>
+</property>
+
+<!-- no HA -->
+<property>
+  <name>yarn.log.server.url</name>
+  <value>http://{{ yarn_resourcemanager }}:19888/jobhistory/logs</value>
+</property>
+
+<property>
+  <name>yarn.app.mapreduce.am.staging-dir</name>
+  <value>/user</value>
+  <description>The staging dir used while submitting jobs.</description>
+</property>
+{% if yarn_app_mapreduce_am_resorce_memory is defined %}
+<property>
+  <name>yarn.app.mapreduce.am.resource.memory-mb</name>
+  <value>{{ yarn_app_mapreduce_am_resorce_memory }}</value>
+</property>
+{% endif %}
+{% if yarn_app_mapreduce_am_command_opts is defined %}
+<property>
+  <name>yarn.app.mapreduce.am.command-opts</name>
+  <value>{{ yarn_app_mapreduce_am_command_opts }}</value>
+</property>
+{% endif %}
+{% if mapreduce_task_io_sort_mb is defined %}
+<property>
+  <name>mapreduce.task.io.sort.mb</name>
+  <value>{{ mapreduce_task_io_sort_mb }}</value>
+</property>
+{% endif %}
+{% if yarn_app_mapreduce_am_resource_mb is defined %}
+<property>
+  <name>yarn.app.mapreduce.am.resource.mb</name>
+  <value>{{ yarn_app_mapreduce_am_resource_mb }}</value>
+</property>
+{% endif %}
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.address.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}:{{ yarn_resourcemanager_port }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.address</name>
+  <value>{{ yarn_resourcemanager }}:{{ yarn_resourcemanager_port }}</value>
+  <description>ResourceManager host:port for clients to submit jobs.</description>
+</property>
+{% endif %}
+
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.scheduler.address.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}:{{ yarn_resourcemanager_scheduler_port }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.scheduler.address</name>
+  <value>{{ yarn_resourcemanager }}:{{ yarn_resourcemanager_scheduler_port }}</value>
+  <description>ResourceManager Scheduler RPC (for ApplicationMasters).</description>
+</property>
+{% endif %}
+
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.hostname.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.hostname</name>
+  <value>{{ yarn_resourcemanager }}</value>
+  <description>ResourceManager hostname.</description>
+</property>
+{% endif %}
+
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.webapp.address.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}:{{ yarn_resourcemanager_webapp_port }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.webapp.address</name>
+  <value>{{ yarn_resourcemanager }}:{{ yarn_resourcemanager_webapp_port }}</value>
+</property>
+{% endif %}
+
+{% if yarn_ha_enabled | default(false) %}
+{% for rm_host in groups['yarn-resourcemanager'] %}
+<property>
+  <name>yarn.resourcemanager.admin.address.{{ hostvars[rm_host].rm_id }}</name>
+  <value>{{ hostvars[rm_host].ansible_host }}:{{ yarn_resourcemanager_admin_port }}</value>
+</property>
+{% endfor %}
+{% else %}
+<property>
+  <name>yarn.resourcemanager.admin.address</name>
+  <value>{{ yarn_resourcemanager }}:{{ yarn_resourcemanager_admin_port }}</value>
+</property>
+{% endif %}
+
+{% if hadoop_fair_scheduler | default(false) %}
+<property>
+  <name>yarn.resourcemanager.scheduler.class</name>
+  <value>org.apache.hadoop.yarn.server.resourcemanager.scheduler.fair.FairScheduler</value>
+</property>
+
+<property>
+    <name>yarn.scheduler.fair.allocation.file</name>
+    <value>/etc/hadoop-default/fair-scheduler.xml</value>
+</property>
+
+{% endif %}
+<property>
+  <name>yarn.nodemanager.localizer.address</name>
+  <value>${yarn.nodemanager.hostname}:{{ yarn_nodemanager_localizer_port  }}</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.webapp.address</name>
+  <value>${yarn.nodemanager.hostname}:{{ yarn_nodemanager_webapp_port  }}</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.address</name>
+  <value>${yarn.nodemanager.hostname}:{{ yarn_nodemanager_port }}</value>
+</property>
+
+{% if (groups['spark'] is defined) and (inventory_hostname in groups['spark']) %}
+<property>
+<name>yarn.nodemanager.aux-services</name>
+  <value>mapreduce_shuffle,spark_shuffle</value>
+  <description>Shuffle service that needs to be set for Map Reduce applications.</description>
+</property>
+
+<property>
+  <name>yarn.nodemanager.aux-services.spark_shuffle.class</name>
+  <value>org.apache.spark.network.yarn.YarnShuffleService</value>
+</property>
+{% if yarn_spark_shuffle_service_port is defined %}
+<property>
+    <name>spark.shuffle.service.port</name>
+    <value>{{ yarn_spark_shuffle_service_port }}</value>
+    <description>Port on which the external shuffle service will run.</description>
+</property>
+{% endif %}
+{% if yarn_stop_on_spark_shuffle_faulure is defined %}
+<property>
+  <name>spark.yarn.shuffle.stopOnFailure</name>
+  <value>{{ yarn_stop_on_spark_shuffle_faulure }}</value>
+  <description>Whether to stop the NodeManager when there’s a failure in the Spark Shuffle Service’s initialization.
+   This prevents application failures caused by running containers on NodeManagers where the Spark Shuffle Service is not running.
+   </description>
+</property>
+{% endif %}
+{% if yarn_NO_spark_shuffle_classpath is not defined %}
+<property>
+  <name>yarn.nodemanager.aux-services.spark_shuffle.classpath</name>
+  <value>{{ spark_distr_prefix }}-{{ env_name }}-{{ spark_version }}/yarn/spark-{{ spark_version }}-yarn-shuffle.jar</value>
+</property>
+{% endif %}
+{% else %}
+<property>
+  <name>yarn.nodemanager.aux-services</name>
+  <value>mapreduce_shuffle</value>
+  <description>Shuffle service that needs to be set for Map Reduce applications.</description>
+</property>
+{% endif %}
+
+<property>
+  <name>yarn.nodemanager.resource.memory-mb</name>
+  <value>{{ yarn_nodemanager_total_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>yarn.scheduler.minimum-allocation-mb</name>
+  <value>{{ yarn_scheduler_min_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>yarn.scheduler.maximum-allocation-mb</name>
+  <value>{{ yarn_scheduler_max_mem }}</value>
+  <description>...</description>
+</property>
+
+{% if yarn_scheduler_vcores is defined %}
+<property>
+  <name>yarn.scheduler.maximum-allocation-vcores</name>
+  <value>{{ yarn_scheduler_vcores }}</value>
+  <description> maximum vcores that any submitted job can request. global property of the scheduler </description>
+</property>
+
+{% endif %}
+{% if yarn_scheduler_fair_preemption is defined %}
+<property>
+  <name>yarn.scheduler.fair.preemption</name>
+  <value>{{ yarn_scheduler_fair_preemption }}</value>
+</property>
+
+{% endif %}
+<property>
+  <name>mapreduce.map.memory.mb</name>
+  <value>{{ yarn_mapreduce_map_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.reduce.memory.mb</name>
+  <value>{{ yarn_mapreduce_reduce_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.map.java.opts</name>
+  <value>{{ yarn_mapreduce_map_xmx }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.reduce.java.opts</name>
+  <value>{{ yarn_mapreduce_reduce_xmx }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.job.heap.memory-mb.ratio</name>
+  <value>{{ mapreduce_job_heap_memory_mb_ratio }}</value>
+</property>
+
+{% if timeline_service_enabled %}
+<property>
+  <description>Indicate to clients whether Timeline service is enabled or not.
+  If enabled, the TimelineClient library used by end-users will post entities
+  and events to the Timeline server.</description>
+  <name>yarn.timeline-service.enabled</name>
+  <value>true</value>
+</property>
+
+<property>
+  <name>yarn.timeline-service.address</name>
+  <value>{{ yarn_timelineservice_hostname }}:10200</value>
+</property>
+
+
+<property>
+  <description>The hostname of the Timeline service web application.</description>
+  <name>yarn.timeline-service.hostname</name>
+  <value>{{ yarn_timelineservice_hostname }}</value>
+</property>
+{% else %}
+<property>
+  <description>Indicate to clients whether Timeline service is enabled or not.
+  If enabled, the TimelineClient library used by end-users will post entities
+  and events to the Timeline server.</description>
+  <name>yarn.timeline-service.enabled</name>
+  <value>false</value>
+</property>
+{% endif %}
+
+<property>
+  <description>Enables cross-origin support (CORS) for web services where
+  cross-origin web response headers are needed. For example, javascript making
+  a web services request to the timeline server.</description>
+  <name>yarn.timeline-service.http-cross-origin.enabled</name>
+  <value>true</value>
+</property>
+
+  <property>
+    <description>Publish YARN information to Timeline Server</description>
+    <name>yarn.resourcemanager.system-metrics-publisher.enabled</name>
+    <value>{{ yarn_resourcemanager_system_metrics_publisher_enabled }}</value>
+  </property>
+
+<property>
+  <name>yarn.system-metrics-publisher.enabled</name>
+  <value>{{ yarn_system_metrics_publisher_enabled }}</value>
+</property>
+
+
+{% if yarn_timelineservice_hostname %}
+<property>
+  <name>yarn.timeline-service.reader.webapp.address</name>
+  <value>{{ yarn_timelineservice_hostname }}:8188</value>
+</property>
+{% else %}
+<property>
+  <name>yarn.timeline-service.reader.webapp.address</name>
+  <value>${yarn.timeline-service.webapp.address}</value>
+</property>
+{% endif %}
+
+{% if yarn_timelineservice_hostname %}
+<property>
+  <name>yarn.timeline-service.webapp.https.address</name>
+  <value>${yarn.timeline-service.hostname}:8190</value>
+</property>
+{% endif %}
+
+<property>
+  <name>yarn.timeline-service.http-authentication.type</name>
+  <value>simple</value>
+</property>
+
+<property>
+  <name>yarn.timeline-service.http-authentication.simple.anonymous.allowed</name>
+  <value>true</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.resource.cpu-vcores</name>
+  <value>{{ yarn_nodemanager_vcores }}</value>
+  <description>how many vcores can be scheduled on a particular NodeManager instance. may vary from host to host </description>
+</property>
+
+<property>
+  <name>yarn.nodemanager.vmem-check-enabled</name>
+  <value>false</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.process-kill-wait.ms</name>
+  <value>20000</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.delete.debug-delay-sec</name>
+  <value>36000</value>
+</property>
+
+<property>
+  <name>yarn.scheduler.capacity.resource-calculator</name>
+  <value>org.apache.hadoop.yarn.util.resource.DominantResourceCalculator</value>
+</property>
+
+<property>
+  <name>yarn.resourcemanager.am.max-attempts</name>
+  <value>{{ yarn_resourcemanager_am_max_attempts }}</value>
+</property>
+
+
+<property>
+  <name>yarn.nodemanager.resource.percentage-physical-cpu-limit</name>
+  <value>{{ yarn_nodemanager_resource_percentage_physical_cpu_limit }}</value>
+</property>
+
+
+<property>
+  <name>yarn.nodemanager.disk-health-checker.min-free-space-per-disk-mb</name>
+  <value>{{ yarn_nodemanager_disk_health_checker_min_free_space_per_disk_mb }}</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.disk-health-checker.max-disk-utilization-per-disk-percentage</name>
+  <value>{{ yarn_nodemanager_disk_health_checker_max_disk_utilization_per_disk_percentage }}</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.recovery.enabled</name>
+  <value>{{ yarn_nodemanager_recovery_enabled }}</value>
+</property>
+
+{% if yarn_nodemanager_recovery_enabled %}
+<property>
+  <name>yarn.nodemanager.recovery.dir</name>
+  <value>{{ yarn_nodemanager_recovery_dir }}</value>
+</property>
+
+<property>
+  <name>yarn.nodemanager.recovery.supervised</name>
+  <value>{{ yarn_nodemanager_recovery_supervised }}</value>
+</property>
+
+
+<property>
+  <name>yarn.nodemanager.address</name>
+  <value>{{ yarn_nodemanager_address }}</value>
+</property>
+{% endif %}
+
+
+<property>
+  <name>yarn.nodemanager.local-dirs</name>
+  <value>{% for dir in yarn_nodemanager_local_dirs %}{{ dir }}{{ ',' if not loop.last else '' }}{% endfor %}</value>
+</property>
+
+{% if hostvars[inventory_hostname].rm_id is defined %}
+<property>
+  <name>yarn.resourcemanager.nodes.exclude-path</name>
+  <value>/etc/hadoop-{{ env_name }}/yarn-exclusion-list</value>
+</property>
+{% endif %}
+
+<property>
+  <name>yarn.resourcemanager.state-store.max-completed-applications</name>
+  <value>{{ yarn_resourcemanager_state_store_max_completed_applications }}</value>
+</property>
+
+{% if tez_enable is defined and tez_enable is sameas true %}
+  <property>
+    <name>yarn.timeline-service.entity-group-fs-store.active-dir</name>
+    <value>/var/log/hadoop-yarn/apps/ats/active</value>
+  </property>
+
+  <property>
+    <name>yarn.timeline-service.entity-group-fs-store.done-dir</name>
+    <value>/var/log/hadoop-yarn/apps/ats/done</value>
+  </property>
+
+  <property>
+    <name>yarn.timeline-service.version</name>
+    <value>1.5</value>
+  </property>
+
+  <property>
+    <name>yarn.timeline-service.store-class</name>
+    <value>org.apache.hadoop.yarn.server.timeline.EntityGroupFSTimelineStore</value>
+  </property>
+
+  <property>
+    <name>yarn.resourcemanager.webapp.cross-origin.enabled</name>
+    <value>true</value>
+  </property>
+
+<!--
+  <property>
+    <name>yarn.timeline-service.entity-group-fs-store.group-id-plugin-classes</name>
+    <value>org.apache.tez.dag.history.logging.ats.TimelineCachePluginImpl</value>
+  </property>
+-->
+
+  <property>
+    <name>yarn.timeline-service.entity-group-fs-store.summary-store</name>
+    <value>org.apache.hadoop.yarn.server.timeline.RollingLevelDBTimelineStore</value>
+  </property>
+
+  <property>
+    <name>yarn.timeline-service.http-cross-origin.allowed-origins</name>
+    <value>*</value>
+  </property>
+
+  <property>
+    <name>yarn.timeline-service.generic-application-history.enabled</name>
+    <value>true</value>
+  </property>
+{% endif %}
+
+</configuration>
+

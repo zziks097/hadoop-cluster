@@ -1,0 +1,14 @@
+---
+
+- name: put systemd spark3.2-historyserver.service
+  template: src=spark3.2-historyserver.service dest=/etc/systemd/system/spark3.2-historyserver.service owner=root group=root mode=0644
+  register: spark_3_2_historyserver
+
+
+- name: "daemon_reload spark3.2.1-historyserver.service"
+  systemd:
+    daemon_reload: yes
+  when: spark_3_2_historyserver.changed
+
+- name: enable spark3.2-historyserver service
+  service: name=spark3.2-historyserver enabled=yes state=started

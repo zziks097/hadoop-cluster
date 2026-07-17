@@ -1,0 +1,38 @@
+---
+# Step 3
+# upgrade all DNs
+# check cluster state after apply
+#
+- hosts: hdfs-datanodes
+  serial: 1
+  become: yes
+  vars:
+    env_name: default
+    datanode_ipc_port: 50020
+  
+  roles:
+  - role: hadoop
+  - role: hdfs-datanode
+  - role: hbase
+    when: inventory_hostname in groups['hbase-regionservers']
+  - role: hbase-regionserver
+    when: inventory_hostname in groups['hbase-regionservers']
+
+  post_tasks:
+  - name: restart DN
+    systemd:
+      name: "hdfs-datanode-{{ env_name }}"
+      enabled: yes
+      state: restarted
+
+  - name: delay for settle
+    become: no
+    wait_for: timeout=30
+    delegate_to: localhost
+
+  - name: restart RS
+    systemd:
+      name: "hbase-regionserver-{{ env_name }}"
+      state: restarted
+    when: inventory_hostname in groups['hbase-regionservers']
+

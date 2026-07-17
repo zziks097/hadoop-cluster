@@ -1,0 +1,22 @@
+---
+- name: put snapshot_cleanup_list.py
+  template:
+    src: snapshot_cleanup_list.py
+    dest: /usr/local/sbin/snapshot_cleanup_list.py
+    owner: root
+    group: root
+    mode: 0755
+
+- name: put snaphot script
+  template:
+    src: hbase-snapshot-all.sh
+    dest: /usr/local/sbin/hbase-snapshot-all.sh
+    owner: root
+    group: root
+    mode: 0755
+
+- name: put cron job
+  template:
+    src: hbase-snapshot.cron
+    dest: /etc/cron.d/hbase-snapshot
+    mode: 0644

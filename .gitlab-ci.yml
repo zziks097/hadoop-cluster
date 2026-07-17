@@ -1,0 +1,48 @@
+image: git.crptech.ru:5005/docker/ansible:2.8.4
+services:
+  - docker:dind
+
+stages:
+  - secrets_scanning #DevSecOps
+  - security_scanning #DevSecOps
+  - deploy
+  
+
+variables:
+  DOCKER_DRIVER: overlay2
+
+deploy hbase:
+  stage: deploy
+  variables:
+    #LANDSCAPE: $LANDSCAPE
+    ALLOW_WORLD_READABLE_TMPFILES: "True"
+    ANSIBLE_PIPELINING: "True"
+    DEPLOY_USER: "$PROD_DEPLOY_USER"
+    DEPLOY_KEY: "$PROD_DEPLOY_KEY"
+    DEPLOY_VAULT: $DEVOPS_DEPLOY_VAULT
+    EXTRA_VARS: ""
+    REMOTE_HOSTS: hbase
+    LIMIT_HOSTS: $REMOTE_HOSTS
+    HBASE_NAME: ""
+    ANSIBLE_OPTIONS: ""
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$DEPLOY_KEY" | tr -d '\r' | ssh-add - > /dev/null
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$DEPLOY_VAULT" > /tmp/deploy.vault
+    - export GIT_SSL_NO_VERIFY=true
+  script:
+#    - cd ./.deploy
+    - export GIT_SSL_NO_VERIFY=true
+    - git clone -b $LANDSCAPE https://gitlab-ci-token:${CI_JOB_TOKEN}@git.crptech.ru/devops/inventory_vars.git
+    - export ANSIBLE_FORCE_COLOR=true
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+    - if [ -n "$HBASE_NAME" ] ; then export HBASE_INVENTORY="-i ./inventory_vars/inventory_hbase-${HBASE_NAME}.yml" ; export HBASE_NAME="-$HBASE_NAME" ; fi
+    - ansible-playbook -u $DEPLOY_USER --diff --vault-password-file /tmp/deploy.vault -l $LIMIT_HOSTS -i ./inventory_vars/inventory.yml ${HBASE_INVENTORY} ./deploy.yml -e @./inventory_vars/group_vars/hbase${HBASE_NAME}.yml --extra-vars "REMOTE_HOSTS=$REMOTE_HOSTS REMOTE_USER=$DEPLOY_USER $EXTRA_VARS" $ANSIBLE_OPTIONS
+  tags:
+    - devops
+  only:
+    variables:
+      - $LANDSCAPE =~ /^\S+$/

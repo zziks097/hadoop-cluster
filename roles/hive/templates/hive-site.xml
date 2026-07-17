@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+    <property>
+        <name>hive.metastore.local</name>
+        <value>false</value>
+    </property>
+
+    <property>
+        <name>hive.metastore.uris</name>
+        <value>{{ hive_metastore_uris }}</value>
+    </property>
+
+    <property>
+        <name>hive.metastore.warehouse.dir</name>
+        <value>{{ hive_warehouse_dir }}</value>
+    </property>
+
+    <property>
+        <name>javax.jdo.option.ConnectionDriverName</name>
+        <value>org.postgresql.Driver</value>
+    </property>
+
+    <property>
+        <name>javax.jdo.option.ConnectionURL</name>
+        <value>{{ hive_jdbc_url }}</value>
+    </property>
+
+    <property>
+        <name>javax.jdo.option.ConnectionUserName</name>
+        <value>{{ hive_db_user }}</value>
+    </property>
+
+    <property>
+        <name>javax.jdo.option.ConnectionPassword</name>
+        <value>{{ hive_db_pass }}</value>
+    </property>
+
+    <property>
+        <name>hive.server2.thrift.port</name>
+        <value>{{ hive_server2_thrift_port }}</value>
+    </property>
+
+	<property>
+	  <name>hive.server2.webui.host</name>
+	  <!--<value>{{ hive_server2_webui_host }}</value>-->
+      <value>{{ inventory_hostname }}</value>
+	</property>
+
+	<property>
+	  <name>hive.server2.webui.port</name>
+	  <value>{{ hive_ui_port }}</value>
+	</property>
+	<property>
+
+	  <name>hive.server2.webui.max.threads</name>
+	  <value>50</value>
+	</property>
+
+	<property>
+	  <name>hive.server2.webui.use.ssl</name>
+	  <value>false</value>
+	</property>
+
+{% if tez_enable is not defined %}
+    <property>
+        <name>hive.server2.enable.doAs</name>
+        <value>true</value>
+    </property>
+{% endif %}
+
+    <property>
+        <name>hive.metastore.port</name>
+        <value>{{ hive_metastote_port }}</value>
+    </property>
+
+    <property>
+        <name>mapreduce.input.fileinputformat.input.dir.recursive</name>
+        <value>true</value>
+    </property>
+
+    <property>
+        <name>hive.exec.orc.default.compress</name>
+        <value>ZLIB</value>
+    </property>
+
+    <property>
+        <name>hive.exec.orc.default.stripe.size</name>
+        <value>67108864</value>
+    </property>
+
+    <property>
+        <name>hive.exec.parallel</name>
+        <value>true</value>
+    </property>
+
+    <property>
+        <name>hive.exec.parallel.thread.number</name>
+        <value>8</value>
+    </property>
+
+    <property>
+        <name>hive.exec.reducers.bytes.per.reducer</name>
+        <value>67108864</value>
+    </property>
+
+    <property>
+        <name>hive.exec.reducers.max</name>
+        <value>1009</value>
+    </property>
+
+    <property>
+        <name>hive.exec.scratchdir</name>
+        <value>/tmp/hive</value>
+    </property>
+
+    <property>
+        <name>hive.scratch.dir.permission</name>
+        <value>700</value>
+    </property>
+
+    <property>
+        <name>hive.limit.optimize.enable</name>
+        <value>true</value>
+    </property>
+
+    <property>
+        <name>hive.mapjoin.bucket.cache.size</name>
+        <value>10000</value>
+    </property>
+
+    <property>
+        <name>hive.metastore.schema.verification</name>
+        <value>false</value>
+    </property>
+    
+    <property>
+        <name>spark.sql.warehouse.dir</name>
+        <value>{{ hive_warehouse_dir }}</value>
+    </property>
+
+    <property>
+        <name>metastore.storage.schema.reader.impl</name>
+        <value>org.apache.hadoop.hive.metastore.SerDeStorageSchemaReader</value>
+    </property>
+
+    <property>
+        <name>hive.execution.engine</name>
+        <value>{{ hive_execution_engine }}</value>
+    </property>
+
+{% if tez_enable is defined and tez_enable is sameas true %}
+<!--TEZ START-->
+    <property>
+        <name>hive.cbo.enable</name>
+        <value>True</value>
+    </property>
+    <property>
+
+        <name>hive.compute.query.using.stats</name>
+        <value>False</value>
+    </property>
+
+    <property>
+        <name>hive.log.explain.output</name>
+        <value>True</value>
+    </property>
+
+    <property>
+        <name>hive.metastore.event.db.notification.api.auth</name>
+        <value>False</value>
+    </property>
+
+    <property>
+        <name>hive.server2.thrift.http.path</name>
+        <value>cliservice</value>
+    </property>
+
+    <property>
+        <name>hive.server2.thrift.http.port</name>
+        <value>10001</value>
+    </property>
+
+    <property>
+        <name>hive.server2.transport.mode</name>
+        <value>tcp</value>
+    </property>
+
+    <property>
+        <name>hive.stats.fetch.column.stats</name>
+        <value>False</value>
+    </property>
+
+    <property>
+        <name>hive.support.concurrency</name>
+        <value>False</value>
+    </property>
+
+    <property>
+        <name>hive.txn.manager</name>
+        <value>org.apache.hadoop.hive.ql.lockmgr.DummyTxnManager</value>
+    </property>
+
+    <property>
+        <name>hive.tez.container.size</name>
+        <value>1024</value>
+    </property>
+
+    <property>
+        <name>hive.server2.enable.doAs</name>
+        <value>False</value>
+    </property>
+<!--TEZ STOP-->
+{% endif %}
+
+</configuration>

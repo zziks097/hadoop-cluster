@@ -1,0 +1,10 @@
+- name: systemctl daemon-reload
+  shell: systemctl daemon-reload
+  when: not ansible_check_mode
+
+
+
+- name: refresh yarn
+  shell: sudo -u {{ hadoop_user }} {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/yarn --config/etc/hadoop-{{ env_name }} rmadmin -refreshNodes -g -server
+  when: not ansible_check_mode
+  ignore_errors: True

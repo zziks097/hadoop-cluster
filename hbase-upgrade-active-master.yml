@@ -1,0 +1,64 @@
+---
+# step 1
+# upgrade backup masters
+- hosts: hbase-masters[0]
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  vars:
+    hadoop_user: "hadoop"
+    env_name: "default"
+  pre_tasks:
+  - name: get active master
+    shell: >
+      {{ hbase_distr_prefix }}-{{ env_name }}-current/bin/hbase-jruby
+      {{ hbase_distr_prefix }}-{{ env_name }}-current/bin/get-active-master.rb
+    register: get_active_master
+    check_mode: no
+
+  - name: set as var
+    set_fact:
+      active_master: "{{ get_active_master.stdout }}"
+      backup_masters: "{{ groups['hbase-masters'] | difference(get_active_master.stdout) }}"
+
+  - name: print master status
+    debug:
+      msg: "Active: {{ active_master }} (upgrading) Backup: {{ backup_masters }}"
+
+- hosts: "{{ hostvars[groups['hbase-masters'][0]].active_master }}"
+  become: yes
+  serial: 1
+  vars:
+    env_name: default
+    hadoop_user: "hadoop"
+
+  pre_tasks:
+  - name: get running version
+    become_user: "{{ hadoop_user }}"
+    shell: >
+      echo "status" |
+      {{ hbase_distr_prefix }}-{{ env_name }}-current/bin/hbase shell |
+      grep '^Version ' |
+      sed 's/^Version \([0-9.]\+\).*/\1/'
+    register: hbase_get_version
+    check_mode: no
+
+  - name: set var
+    set_fact:
+      hbase_running_version: "{{ hbase_get_version.stdout }}"
+  - name: print versions
+    debug:
+      msg: "Running version: {{ hbase_running_version }} Installing: {{ hbase_version }}"
+
+  roles:
+  - role: hbase
+  - role: phoenix
+  - role: hbase-master
+
+  post_tasks:
+  - name: restart active master
+    systemd:
+      daemon_reload: yes
+      name: "hbase-master-{{ env_name }}"
+      state: restarted
+#    when: hbase_running_version != hbase_version
+

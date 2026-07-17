@@ -1,0 +1,61 @@
+---
+# Step 3
+# upgrade all DNs
+# check cluster state after apply
+#
+- hosts: hdfs-datanodes
+  serial: 1
+  become: yes
+  vars:
+    env_name: default
+    datanode_ipc_port: 50020
+  
+  roles:
+  - role: hadoop
+  - role: hdfs-datanode
+
+  post_tasks:
+  - name: disable DN restart
+    lineinfile:
+      path: "/etc/systemd/system/hdfs-datanode-{{ env_name }}.service"
+      regexp: 'Restart='
+      line: 'Restart=never'
+      state: present
+
+  - name: disable DN service
+    systemd:
+      name: "hdfs-datanode-{{ env_name }}"
+      enabled: no
+      daemon_reload: yes
+
+  - name: stop DN with upgrade
+    become_user: "{{ hadoop_user }}"
+    shell: >
+      {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs
+      dfsadmin -shutdownDatanode {{ inventory_hostname }}:{{ datanode_ipc_port }} upgrade
+    delegate_to: "{{ groups['hdfs-namenodes'][0] }}"
+
+  - name: wait for stop
+    wait_for:
+      port: "{{ datanode_ipc_port }}"
+      state: stopped
+      delay: 10
+      timeout: 300
+
+  - name: reenable DN restart
+    lineinfile:
+      path: "/etc/systemd/system/hdfs-datanode-{{ env_name }}.service"
+      regexp: 'Restart='
+      line: 'Restart=always'
+      state: present
+
+  - name: start DN
+    systemd:
+      name: "hdfs-datanode-{{ env_name }}"
+      enabled: yes
+      state: started
+
+  - name: delay for settle
+    become: no
+    wait_for: timeout=30
+    delegate_to: localhost

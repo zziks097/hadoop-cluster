@@ -1,0 +1,12 @@
+hadoop_distr_prefix: /opt/hadoop
+hadoop_var_prefix: /var/hadoop
+env_name: default
+yarn_start_resourcemanager: true
+yarn_exclusion_list: []
+yarn_scheduler_capacity_maximum_am_resource_percent: 0.8
+yarn_scheduler_capacity_node_locality_delay: 40
+yarn_scheduler_capacity_maximum_applications: 10000
+yarn_scheduler_capacity_root_root_spa_acl_submit_applications: "*"
+yarn_scheduler_capacity_root_root_analytics_acl_submit_applications: "*"
+yarn_scheduler_capacity_root_root_default_acl_submit_applications: "*"
+yarn_scheduler_capacity_root_root_etl_acl_submit_applications: "*"

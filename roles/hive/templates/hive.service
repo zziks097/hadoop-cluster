@@ -1,0 +1,27 @@
+[Unit]
+Description=Apache Hive Service
+After=network.target
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=multi-user.target
+
+[Service]
+LimitNOFILE=65535
+Environment=LC_ALL=en_US.UTF-8
+Environment=LANG=en_US.UTF-8
+Environment=HIVE_HOME={{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}
+Environment=HIVE_CONF_DIR=/etc/hive-{{ env_name }}
+Environment=HADOOP_HEAPSIZE=16384
+Type=simple
+User={{ hive_user }}
+Group={{ hive_group }}
+ExecStart={{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/bin/hive --service hiveserver2 --hiveconf hive.server2.thrift.port={{ hive_server2_thrift_port }} --hiveconf hive.root.logger={{ hive_root_logger }} --hiveconf hive.aux.jars.path=file://{{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/aux/hudi-common-0.6.1-SNAPSHOT.jar,file://{{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/aux/hudi-hadoop-mr-0.6.1-SNAPSHOT.jar
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,67 @@
+- hosts: hbase-masters[0]
+  become: yes
+  tasks:
+  - name: put snapshot_cleanup_list.py
+    copy:
+      dest: /usr/local/sbin/snapshot_cleanup_list.py
+      mode: 0755
+      content: |
+        {{ '#' }}!/usr/bin/python3
+        import sys
+        import re
+        from datetime import timedelta
+        from datetime import date
+        
+        if len(sys.argv) < 2 or len(sys.argv) > 3 or not re.match('^[0-9]+$', sys.argv[1]) :
+            print("Usage: " + sys.argv[0] + " TTL [file]", file=sys.stderr)
+            sys.exit(1)
+        ttl = timedelta(seconds=int(sys.argv[1]))
+        if len(sys.argv) == 2:
+            input = sys.stdin
+        else:
+            input = open(sys.argv[2])
+        
+        for line in input:
+            line = line.strip('\n')
+            line = line.lstrip(' ')
+            fields = line.split(' ')
+            if len(fields) == 8:
+                snap_name, table_name = fields[0:2]
+                match = re.match('snapshot-' + table_name + '-([0-9]{8})', snap_name)
+                if match:
+                    snap_date = match.group(1)
+                    snap_year = int(snap_date[0:4])
+                    snap_month = int(snap_date[4:6])
+                    snap_day = int(snap_date[6:8])
+                    snap_timestamp = date(snap_year, snap_month, snap_day)
+                    diff = date.today() - snap_timestamp
+                    if diff > ttl:
+                        print("delete_snapshot '%s'" % (snap_name) )
+
+  - name: put snaphot script
+    copy:
+      dest: /usr/local/sbin/hbase-snapshot-all.sh
+      mode: 0755
+      content: |
+        {{ '#' }}!/bin/bash
+        SNAP_TTL=1209600
+        SNAP_DATE=$(date +%Y%m%d)
+        echo "snapshot start $(date -R)" >> /var/log/hbase-snapshot.log
+        echo "list" | sudo -u hadoop /opt/hbase-default-current/bin/hbase shell | \
+          sed '1,/^TABLE/d; /^[0-9]\+ row(s) in [0-9.]\+ seconds/,$d' > /var/tmp/hbase-tables.lst
+          sed "s/^\(.*\)\$/snapshot '\1', 'snapshot-\1-${SNAP_DATE}', {TTL => ${SNAP_TTL}, SKIP_FLUSH => true}/" /var/tmp/hbase-tables.lst | \
+          sudo -u hadoop /opt/hbase-default-current/bin/hbase shell 2>&1 >> /var/log/hbase-snapshot.log
+        echo "deleting snapshots older than ${SNAP_TTL}s"
+        echo "list_snapshots" | \
+          sudo -u hadoop /opt/hbase-default-current/bin/hbase shell | \
+          sed '1,/^SNAPSHOT  TABLE + CREATION TIME/d; /^[0-9]\+ row(s) in [0-9.]\+ seconds/,$d' > /var/tmp/hbase-snapshots.lst
+        /usr/local/sbin/snapshot_cleanup_list.py ${SNAP_TTL} /var/tmp/hbase-snapshots.lst | \
+           sudo -u hadoop /opt/hbase-default-current/bin/hbase shell  2>&1 >> /var/log/hbase-snapshot.log
+
+  - name: put cron file
+    copy:
+      dest: /etc/cron.d/hbase-snapshot
+      mode: 0644
+      content: |
+        {{ '#' }} Daily hbase snapshot
+        15 2 * * * root /usr/local/sbin/hbase-snapshot-all.sh

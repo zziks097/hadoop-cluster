@@ -1,0 +1,31 @@
+[Unit]
+Description=apache kafka service
+Before=
+After=network.target
+
+[Service]
+User=kafka
+Group=kafka
+LimitNOFILE={{ kafka_nofile_limit }} 
+Environment=JAVA_HOME={{ kafka_java_home }}
+Environment=CHDIR={{ kafka_data_dir }}
+Environment=LOG_DIR={{ kafka_log_path }}/log
+{% if kafka_heap_opts is defined %}
+Environment=KAFKA_HEAP_OPTS="{{ kafka_heap_opts }}"
+{% endif %}
+{% if jmx_port is defined %}
+Environment=JMX_PORT="{{ jmx_port }}"
+{% endif %}
+{% if kafka_jmx_opts is defined %}
+Environment=KAFKA_JMX_OPTS="-Djava.rmi.server.hostname={{ ansible_ssh_host  }} {{ kafka_jmx_opts }}"
+{% endif %}
+{% if kafka_jvm_perfomance_opts is defined %}
+Environment=KAFKA_JVM_PERFORMANCE_OPTS="{{ kafka_jvm_perfomance_opts }}"
+{% endif %}
+Environment=KAFKA_OPTS=-javaagent:{{ kafka_installation_prefix }}-{{ env_name }}-current/libs/jmx_prometheus_javaagent-{{ jmx_prometheus_javaagent_version }}.jar=9160:{{ kafka_installation_prefix }}-{{ env_name }}-current/config/jmx_prometheus_javaagent.yaml
+ExecStart={{ kafka_installation_prefix }}-{{ env_name }}-current/bin/kafka-server-start.sh {{ kafka_installation_prefix }}-{{ env_name }}-current/config/server.properties
+Restart=always
+RestartSec=40
+
+[Install]
+WantedBy=multi-user.target

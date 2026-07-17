@@ -1,0 +1,5 @@
+---
+env_name: default
+hbase_start_regionserver: true
+hbase_regionserver_nproc: 102400
+hbase_regionserver_nofile: 65535

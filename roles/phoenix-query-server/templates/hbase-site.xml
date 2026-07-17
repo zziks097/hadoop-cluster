@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+<property>
+	<name>hbase.rpc.timeout</name>
+	<value>120000</value>
+</property>
+<property>
+	<name>hbase.client.scanner.timeout.period</name>
+	<value>120000</value>
+</property>
+<property>
+	<name>phoenix.query.timeoutMs</name>
+	<value>300000</value>
+</property>
+<property>
+	<name>phoenix.query.threadPoolSize</name>
+	<value>64</value>
+</property>
+<property>
+	<name>phoenix.query.queueSize</name>
+	<value>5000</value>
+</property>
+<property>
+	<name>phoenix.index.failure.disable.index</name>
+	<value>false</value>
+</property>
+<property>
+	<name>phoenix.query.maxServerCacheBytes</name>
+	<value>209715200</value>
+</property>
+<property>
+	<name>phoenix.groupby.maxCacheSize</name>
+	<value>209715200</value>
+</property>
+<property>
+	<name>phoenix.mutate.batchSize</name>
+	<value>2000</value>
+</property>
+<property>
+	<name>phoenix.mutate.batchSizeBytes</name>
+	<value>5073741824</value>
+</property>
+
+<property>
+	<name>hbase.zookeeper.quorum</name>
+{% if is2KafkaZookeperCluster == false %}
+	<value>{{ zookeeper_quorum }}</value>
+{% else %}
+    <value>{{ groups['zookeepers-hadoop'] | map('extract', hostvars, 'ansible_host') | join(',') }}</value>
+{% endif %}
+</property>
+
+</configuration>

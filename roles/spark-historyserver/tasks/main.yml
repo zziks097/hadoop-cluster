@@ -1,0 +1,14 @@
+---
+- name: "create hdfs://{{ spark_hdfs_nameservice_id }}/spark-logs"
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  shell: "{{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/hdfs dfs -mkdir -p hdfs://{{ spark_hdfs_nameservice_id }}/spark-logs"
+
+- name: put systemd unit file to its destination
+  template: src=spark-historyserver.service dest=/etc/systemd/system/spark-historyserver-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  notify: systemctl daemon-reload
+
+- name: enable spark-historyserver service
+  service: name=spark-historyserver-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"

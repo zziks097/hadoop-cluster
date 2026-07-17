@@ -1,0 +1,237 @@
+---
+- hosts: all
+  become: yes
+  gather_facts: yes
+
+  pre_tasks:
+  - name: get installed packages
+    package_facts:
+    tags: ['dependent']
+  environment: "{{ proxy_environment | d({}) }}"
+
+  roles:
+  - role: java
+    when: ansible_os_family == 'Debian'
+    tags: ['dependent']
+
+  - role: oracle-jdk
+    when: ansible_os_family == 'RedHat'
+    tags: ['dependent']
+
+  - role: ntp
+    tags: ['dependent']
+    when: "'chrony' not in ansible_facts.packages"
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase_fw
+  become: yes
+  gather_facts: yes
+  roles:
+  - role: firewalld
+    tags: firewall
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase
+  become: yes
+  gather_facts: yes
+  roles:
+  - role: hadoop
+    tags: ['hadoop', 'hadoop-distro']
+
+  - role: hbase
+    tags: ['hbase', 'hbase-distro']
+
+  # - role: hbase-lzo
+  #   tags: ['hbase', 'hbase-lzo']
+
+  - role: hbase-snappy
+    tags: ['hbase', 'hbase-snappy']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: phoenix
+  become: yes
+  roles:
+  - role: phoenix
+    tags: ['phoenix']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: phoenix-query-server
+  become: yes
+  roles:
+  - role: phoenix-query-server
+    tags: ['phoenix-query-server']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase
+  become: yes
+  roles:
+  - role: hosts_file
+    tags: ['hosts-file']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hdfs-journalnodes
+  become: yes
+  roles:
+  - role: hdfs-journalnode
+    tags: ['hdfs', 'hdfs-journalnode']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: zookeepers
+  become: yes
+  roles:
+  - role: zookeeper
+    tags: ['zookeeper']
+    when: "(zookeeper_not_install is not defined) or (not zookeeper_not_install)"
+  environment: "{{ proxy_environment | d({}) }}"
+  
+- hosts: zookeepers-hadoop
+  become: yes
+  roles:
+  - role: zookeeper-hadoop
+    tags: ['zookeeper-hadoop']
+    when: "(zookeeper_not_install is not defined) or (not zookeeper_not_install)"
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hdfs-namenodes
+  become: yes
+  roles:
+  - role: hdfs-namenode
+    tags: ['hdfs', 'hdfs-namenode']
+
+  - role: hdfs-zkfc
+    tags: ['hdfs', 'hdfs-zkfc']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hdfs-datanodes
+  become: yes
+  roles:
+  - role: hdfs-datanode
+    tags: ['hdfs', 'hdfs-datanode']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase-masters
+  become: yes
+  roles:
+  - role: hbase-master
+    tags: ['hbase', 'hbase-master']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase-regionservers
+  become: yes
+  roles:
+  - role: hbase-regionserver
+    tags: ['hbase', 'regionserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hbase-snapshot-host
+  become: yes
+  roles:
+  - role: hbase-snapshot
+    tags: ['hbase-snapshot']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: yarn-resourcemanager
+  become: yes
+  roles:
+  - role: yarn-resourcemanager
+    tags: ['yarn', 'yarn-resourcemanager']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: yarn-resourcemanager[0]
+  become: yes
+  roles:
+  - role: hadoop-jobhistoryserver
+    tags: ['yarn', 'hadoop-jobhistoryserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: yarn-nodemanagers
+  become: yes
+  roles:
+  - role: yarn-nodemanager
+    tags: ['yarn', 'yarn-nodemanager']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: yarn-timelineserver
+  become: yes
+  roles:
+    - role: yarn-timelineserver
+      tags: ['yarn', 'yarn-timelineserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: kafka
+  become: yes
+  roles:
+    - role: kafka
+      tags: ['kafka']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: kafka-manager
+  become: yes
+  roles:
+    - role: kafka-manager
+      tags: ['kafka-manager']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: hive
+  become: yes
+  roles:
+    - role: hive
+      tags: ['hive']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark
+  become: yes
+  roles:
+  - role: spark
+    tags: ['spark']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark-historyserver
+  become: yes
+  roles:
+  - role: spark-historyserver
+    tags: ['spark', 'spark-historyserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark3
+  become: yes
+  roles:
+  - role: spark3
+    tags: ['spark', 'spark3']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark3-historyserver
+  become: yes
+  roles:
+  - role: spark3-historyserver
+    tags: ['spark3', 'spark3-historyserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark3.2
+  become: yes
+  roles:
+    - role: spark3.2
+      tags: ['spark', 'spark3.2']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: spark3.2-historyserver
+  become: yes
+  roles:
+    - role: spark3.2-historyserver
+      tags: ['spark3.2', 'spark3.2-historyserver']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: livy
+  become: yes
+  roles:
+  - role: livy
+    tags: ['livy']
+  environment: "{{ proxy_environment | d({}) }}"
+
+- hosts: livy3
+  become: yes
+  roles:
+  - role: livy3
+    tags: ['livy3']
+  environment: "{{ proxy_environment | d({}) }}"
+

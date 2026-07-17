@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+
+<!-- Put site-specific property overrides in this file. -->
+
+<configuration>
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://{{ hdfs_nameservice_id }}</value>
+  </property>
+
+  <property>
+    <name>hadoop.tmp.dir</name>
+    <value>{{ hadoop_var_prefix }}</value>
+  </property>
+
+  
+  <!--
+           local client reads to a Datanodes files directly
+    @see https://issues.apache.org/jira/browse/HDFS-2246
+  -->
+  <property>
+    <name>dfs.block.local-path-access.user</name>
+    <value>{{ hadoop_user }}</value>
+  </property>
+
+  <property>
+    <name>hadoop.proxyuser.{{ hadoop_user }}.hosts</name>
+    <value>*</value>
+  </property>
+
+  <property>
+    <name>hadoop.proxyuser.{{ hadoop_user }}.groups</name>
+    <value>*</value>
+  </property>
+  
+  <property>
+    <name>hadoop.registry.zk.quorum</name>
+{% if is2KafkaZookeperCluster == false %}
+    <value>{{ zookeeper_quorum }}</value>
+{% else %}
+    <value>{{ groups['zookeepers-hadoop'] | map('extract', hostvars, 'ansible_host') | join(',') }}</value>
+    {% endif %}
+  </property>
+
+  <property>
+    <name>hadoop.proxyuser.nfsserver.groups</name>
+    <value>*</value>
+    <!--
+    <description>
+         The 'nfsserver' user is allowed to proxy all members of the 'users-group1' and
+         'users-group2' groups. Note that in most cases you will need to include the
+         group "root" because the user "root" (which usually belonges to "root" group) will
+         generally be the user that initially executes the mount on the NFS client system.
+         Set this to '*' to allow nfsserver user to proxy any group.
+    </description>
+    -->
+  </property>
+
+  <property>
+    <name>hadoop.proxyuser.nfsserver.hosts</name>
+    <value>*</value>
+    <!--
+    <description>
+         This is the host where the nfs gateway is running. Set this to '*' to allow
+         requests from any hosts to be proxied.
+    </description>
+    -->
+  </property>
+{% if hadoop_ipc_max_data_len is defined %}
+  <property>
+    <name>ipc.maximum.data.length</name>
+    <value>{{ hadoop_ipc_max_data_len }}</value>
+    <description>This indicates the maximum IPC message length (bytes) that can be
+      accepted by the server. Messages larger than this value are rejected by the
+      immediately to avoid possible OOMs. This setting should rarely need to be
+      changed.
+    </description>
+  </property>
+{% endif %}
+{% if hadoop_proxyuser_livy_groups is defined %}
+  <property>
+      <name>hadoop.proxyuser.livy.groups</name>
+      <value>{{ hadoop_proxyuser_livy_groups }}</value>
+  </property>
+{% endif %}
+{% if hadoop_proxyuser_livy_hosts is defined %}
+  <property>
+      <name>hadoop.proxyuser.livy.hosts</name>
+      <value>{{ hadoop_proxyuser_livy_hosts }}</value>
+  </property>
+{% endif %}
+
+{% if topology_mappings_py %}
+  <property>
+    <name>net.topology.script.file.name</name>
+    <value>/etc/hadoop-{{ env_name }}/topology_script.py</value>
+  </property>
+{% endif %}
+
+{% if topology_mappings_sh %}
+  <property>
+    <name>net.topology.script.file.name</name>
+    <value>/etc/hadoop-{{ env_name }}/rack-topology.sh</value>
+  </property>
+{% endif %}
+
+
+  <property>
+    <name>hadoop.security.groups.cache.secs</name>
+    <value>{{ hadoop_security_groups_cache_secs }}</value>
+  </property>
+
+  <property>
+    <name>hadoop.security.groups.negative-cache.secs</name>
+    <value>{{ hadoop_security_groups_negative_cache_secs }}</value>
+  </property>
+
+  <property>
+    <name>fs.trash.checkpoint.interval</name>
+    <value>{{ fs_trash_checkpoint_interval }}</value>
+  </property>
+
+  <property>
+    <name>fs.trash.interval</name>
+    <value>{{ fs_trash_interval }}</value>
+  </property>
+
+</configuration>

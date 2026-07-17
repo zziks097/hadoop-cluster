@@ -1,0 +1,4 @@
+---
+env_name: default
+#hbase_distr_prefix: /opt/hbase
+#phoenix_distr_prefix: "/opt/phoenix"

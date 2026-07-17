@@ -1,0 +1,3 @@
+{% for yarn_exclusion in yarn_exclusion_list %}
+{{ yarn_exclusion }}
+{% endfor %}

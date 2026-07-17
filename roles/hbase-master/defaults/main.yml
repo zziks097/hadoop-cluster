@@ -1,0 +1,2 @@
+env_name: default
+hbase_start_master: true

@@ -1,0 +1,20 @@
+---
+zookeeper_runit: zookeeper
+zookeeper_start: zookeeper_start.sh
+zookeeper_java_home: /usr/lib/jvm/java-8-openjdk-amd64
+zookeeper_max_client_cnxns: 300
+zookeeper_distr_prefix: /opt/zookeeper
+zookeeper_user: zookeeper
+zookeeper_var_prefix: /var/lib/zookeeper
+zookeeper_log_prefix: /var/log/zookeeper
+env_name: default
+zookeeper_client_port: 2181
+zookeeper_peerport: 2888
+zookeeper_leaderport: 3888
+zookeeper_unarchive_prefix: /opt
+zookeeper_purge_interval: 12 # hours
+zookeeper_snap_retain: 10
+zookeeper_start_service: true
+is2KafkaZookeperCluster: false
+
+

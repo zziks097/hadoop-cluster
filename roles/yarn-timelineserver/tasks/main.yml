@@ -1,0 +1,24 @@
+---
+
+- name: "put systemd unit file yarn-timelineserver-default.service"
+  template: src=yarn-timelineserver-default.service dest=/etc/systemd/system/yarn-timelineserver-default.service owner=root group=root mode=0644
+  when:
+    - yarn_timelineservice_service|default(false)|bool == true
+    - ansible_distribution == 'Ubuntu'
+    - (ansible_distribution_version is version_compare('16.04', '>='))
+  notify: systemctl daemon-reload
+  register: roles_yarn_timelineserver_register
+
+- name: "Reload yarn-timelineserver-default.service systemd unit"
+  systemd:
+    daemon_reload: yes
+  when:
+    - ranger_enable|default(false)|bool == true
+    - roles_yarn_timelineserver_register.changed
+
+- name: "enable yarn-timelineserver service"
+  service: name=yarn-timelineserver-default.service enabled=yes state=started
+  when:
+    - yarn_timelineservice_service|default(false)|bool == true
+    - ansible_distribution == 'Ubuntu'
+    - (ansible_distribution_version is version_compare('16.04', '>='))

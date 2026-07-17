@@ -1,0 +1,20 @@
+---
+# Step 4
+# Finalize upgrade
+#
+- hosts: hdfs-namenodes[0]
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  vars:
+    env_name: default
+  
+  tasks:
+  - name: finalise upgrade
+    shell: >
+      {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs dfsadmin -rollingUpgrade finalize
+
+- hosts: hdfs-namenodes
+  become: yes
+  roles:
+  - role: hdfs-namenode
+ 

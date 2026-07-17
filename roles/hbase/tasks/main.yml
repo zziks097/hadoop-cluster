@@ -1,0 +1,282 @@
+---
+- name: download HBase
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/hbase//hbase-{{ hbase_version }}{{ hadoop_suffix }}-bin.tar.gz"
+    dest: "{{ hbase_unarchive_prefix }}/hbase-{{ hbase_version }}{{ hadoop_suffix }}-bin.tar.gz"
+    timeout: 60
+    validate_certs: false
+
+
+
+- name: unpack HBase
+  unarchive:
+    copy: no
+    src: "{{ hbase_unarchive_prefix }}/hbase-{{ hbase_version }}{{ hadoop_suffix }}-bin.tar.gz"
+    dest: "{{ hbase_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create {{ hbase_distr_prefix }}
+  shell: rsync -av --exclude=conf/ {{ hbase_unarchive_prefix }}/hbase-{{ hbase_version }}{{ hadoop_suffix }}/ {{ hbase_distr_prefix }}-{{ env_name }}-{{ hbase_version }}/ creates="{{ hbase_distr_prefix }}-{{ env_name }}-{{ hbase_version }}"
+
+- name: create a -current link
+  file:
+    state: link
+    src: "{{ hbase_distr_prefix }}-{{ env_name }}-{{ hbase_version }}"
+    dest: "{{ hbase_distr_prefix }}-{{ env_name }}-current"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Create logs directory
+  file:
+    path: "{{ hbase_log_dir }}"
+    owner: "{{ hadoop_user }}"
+    group: "{{ hadoop_user }}"
+    state: directory
+
+- name: check if bin/graceful_stop.sh already fixed
+  shell: "grep 'hostname -f' {{ hbase_distr_prefix }}-{{ env_name }}-current/bin/graceful_stop.sh"
+  register: graceful_stop_fixed
+  changed_when: false
+  failed_when: false
+  check_mode: no
+
+- name: fix bin/graceful_stop.sh
+  lineinfile:
+    path: "{{ hbase_distr_prefix }}-{{ env_name }}-current/bin/graceful_stop.sh"
+    regexp: '/bin/hostname -f'
+    insertafter: '^  local=true$'
+    line: 'elif [ "$hostname" == "$(hostname -f)" ]; then local=true'
+  when: graceful_stop_fixed.rc != 0
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: check for old disruptor libs
+  find:
+    paths: "{{ hbase_distr_prefix }}-{{ env_name }}-current/lib/"
+    patterns: "disruptor-*.jar"
+    excludes: "disruptor-{{ disruptor_version }}.jar"
+  register: disruptor_find_results
+
+- name: delete old disruptor libs
+  file:
+    path: "{{ item['path'] }}"
+    state: absent
+  with_items: "{{ disruptor_find_results['files'] }}"
+
+- name: Download Disruptor
+  get_url:
+    url: "{{ disruptor_url }}"
+    dest: "{{ hbase_distr_prefix }}-{{ env_name }}-current/lib/"
+    validate_certs: no
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: add Hadoop user
+  user: name={{ hadoop_user }} shell=/usr/sbin/nologin state=present
+
+- name: make {{ hbase_var_prefix }}
+  file: path={{ hbase_var_prefix }} state=directory owner={{ hadoop_user }} group={{ hadoop_user }} mode=0700
+
+- name: make {{ hbase_distr_prefix }}-{{ env_name }}-current/conf
+  file: path={{ hbase_distr_prefix }}-{{ env_name }}-current/conf state=directory owner=root group=root mode=0755
+
+- name: make /etc/hbase-{{ env_name }}
+  file: path=/etc/hbase-{{ env_name }} state=directory owner=root group=root mode=0755
+
+- name: put /etc/hbase-{{ env_name }}/hbase-site.xml
+  template: src=hbase-site.xml dest=/etc/hbase-{{ env_name }}/hbase-site.xml owner=root group=root mode=0644 backup=yes
+  register: hbase_site_xml
+  when: not hbase_standalone
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-site.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/hbase-site.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hbase-{{ env_name }}/hbase-env.sh"
+  template: src=hbase-env.sh dest=/etc/hbase-{{ env_name }}/hbase-env.sh owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-env.sh
+  file: state=link src=/etc/hbase-{{ env_name }}/hbase-env.sh dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-env.sh
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hbase-{{ env_name }}/hbase-policy.xml"
+  template: src=hbase-policy.xml dest=/etc/hbase-{{ env_name }}/hbase-policy.xml owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-policy.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/hbase-policy.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hbase-policy.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hbase-{{ env_name }}/log4j.properties"
+  template: src=log4j.properties dest=/etc/hbase-{{ env_name }}/log4j.properties owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/log4j.properties
+  file: state=link src=/etc/hbase-{{ env_name }}/log4j.properties dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/log4j.properties
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hbase-{{ env_name }}/hadoop-metrics2-hbase.properties"
+  template: src=hadoop-metrics2-hbase.properties dest=/etc/hbase-{{ env_name }}/hadoop-metrics2-hbase.properties owner=root group=root mode=0644 backup=yes
+  when: not hbase_standalone
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics2-hbase.properties
+  file: state=link src=/etc/hbase-{{ env_name }}/hadoop-metrics2-hbase.properties dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics2-hbase.properties
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hbase-{{ env_name }}/hadoop-metrics2-phoenix.properties
+  template: src=hadoop-metrics2-phoenix.properties dest=/etc/hbase-{{ env_name }}/hadoop-metrics2-phoenix.properties owner=root group=root mode=0644 backup=yes
+  when: phoenix_tracing_enabled | bool
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics2-phoenix.properties
+  file: state=link src=/etc/hbase-{{ env_name }}/hadoop-metrics2-phoenix.properties dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics2-phoenix.properties
+  when: not hbase_standalone and phoenix_tracing_enabled
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link /etc/hbase-{{ env_name }}/hdfs-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/hdfs-site.xml dest=/etc/hbase-{{ env_name }}/hdfs-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hdfs-site.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/hdfs-site.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hdfs-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link /etc/hbase-{{ env_name }}/core-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/core-site.xml dest=/etc/hbase-{{ env_name }}/core-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/core-site.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/core-site.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/core-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link /etc/hbase-{{ env_name }}/mapred-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/mapred-site.xml dest=/etc/hbase-{{ env_name }}/mapred-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/mapred-site.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/mapred-site.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/mapred-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link /etc/hbase-{{ env_name }}/yarn-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/yarn-site.xml dest=/etc/hbase-{{ env_name }}/yarn-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/yarn-site.xml
+  file: state=link src=/etc/hbase-{{ env_name }}/yarn-site.xml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/yarn-site.xml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link /etc/hbase-{{ env_name }}/hadoop-metrics.properties
+  file: state=link src=/etc/hadoop-{{ env_name }}/hadoop-metrics.properties dest=/etc/hbase-{{ env_name }}/hadoop-metrics.properties
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics.properties
+  file: state=link src=/etc/hbase-{{ env_name }}/hadoop-metrics.properties dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/hadoop-metrics.properties
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hbase-{{ env_name }}/jmxremote.access
+  template: src=jmxremote.access dest=/etc/hbase-{{ env_name }}/jmxremote.access owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmxremote.access
+  file: state=link src=/etc/hbase-{{ env_name }}/jmxremote.access dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmxremote.access
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hbase-{{ env_name }}/jmxremote.passwd
+  template: src=jmxremote.passwd dest=/etc/hbase-{{ env_name }}/jmxremote.passwd owner={{ hadoop_user }} group={{ hadoop_user }} mode=0600 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmxremote.passwd
+  file: state=link src=/etc/hbase-{{ env_name }}/jmxremote.passwd dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmxremote.passwd
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put "/etc/hbase-{{ env_name }}/jmx_prometheus_javaagent.yaml"
+  template: src=jmx_prometheus_javaagent.yaml dest=/etc/hbase-{{ env_name }}/jmx_prometheus_javaagent.yaml owner=root group=root mode=0644 backup=yes
+
+- name: link {{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmx_prometheus_javaagent.yaml
+  file: state=link src=/etc/hbase-{{ env_name }}/jmx_prometheus_javaagent.yaml dest={{ hbase_distr_prefix }}-{{ env_name }}-current/conf/jmx_prometheus_javaagent.yaml
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# - name: dirty start for a standalone hbase
+#   shell: /opt/hbase/bin/start-hbase.sh
+#   when: hbase_standalone
+#   register: hbase_start
+#   failed_when: "'master running as process' not in hbase_start.stdout and 'starting master' not in hbase_start.stdout"
+#   changed_when: "'starting master' in hbase_start.stdout"
+
+  #- name: put hbase-master eye config file
+  #  template: src=hbase-standalone.rb dest=/etc/eye/hbase-standalone.rb owner=root group=root mode=0644 backup=yes
+  #  when: hbase_standalone
+  #  tags: eye
+
+  #- name: load config in eye
+  #  command: bash -c "source /usr/local/rvm/scripts/rvm && eye l /etc/eye/apps.eye"
+  #  become: yes
+  #  when: hbase_standalone
+  #  tags: eye
+
+- name: increase limits
+  template: dest=/etc/security/limits.d/90-hbase.conf src=security/limits.d/90-hbase.conf backup=yes
+  register: ulimit_conf
+  tags: ulimit
+
+- name: update ulimit
+  lineinfile:
+      dest: /etc/pam.d/common-session
+      regexp: '^\s{0,}session\s{1,}required\s{1,}pam_limits.so'
+      line: 'session required  pam_limits.so'
+  tags: ulimit
+  when: "ansible_os_family == 'Debian'"
+
+
+# - name: update ulimit
+#   shell: ulimit -n 65536
+#   # sudo_user: hadoop
+#   # when: ulimit_conf.changed
+#   tags: ulimit
+
+- name: create {{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native
+  file: state=directory dest={{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native
+
+- name: create {{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native/Linux-amd64-64
+  file: state=directory dest={{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native/Linux-amd64-64
+
+- name: make a link to libhadoop.so
+  file: state=link src={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/libhadoop.so dest={{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native/Linux-amd64-64/libhadoop.so
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: make a link to libhdfs.so
+  file: state=link src={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/lib/native/libhdfs.so dest={{ hbase_distr_prefix }}-{{ env_name }}-current/lib/native/Linux-amd64-64/libhdfs.so
+  when: not hbase_standalone
+  ignore_errors: "{{ ansible_check_mode }}"
+
+#- name: download the Prom JMX exporter
+#  get_url: url="https://repo1.maven.org/maven2/io/prometheus/jmx/jmx_prometheus_javaagent/{{ jmx_prometheus_javaagent_version }}/jmx_prometheus_javaagent-{{ jmx_prometheus_javaagent_version }}.jar" dest={{ hbase_distr_prefix }}-{{ env_name }}-current/lib/jmx_prometheus_javaagent-{{ jmx_prometheus_javaagent_version }}.jar
+#  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: download the Prom JMX exporter
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/prometheus/jmx_prometheus_javaagent-0.3.1.jar"
+    dest: "{{ hbase_distr_prefix }}-{{ env_name }}-current/lib/jmx_prometheus_javaagent-{{ jmx_prometheus_javaagent_version }}.jar"
+    timeout: 60
+    validate_certs: false
+
+
+- name: "add {{ hbase_distr_prefix }}-{{ env_name }}-current/bin to path"
+  copy: 
+    dest: /etc/profile.d/hbase.sh
+    mode: 0644
+    content: |
+      export PATH=${PATH}:{{ hbase_distr_prefix }}-{{ env_name }}-current/bin
+  when: ansible_distribution == 'Ubuntu'

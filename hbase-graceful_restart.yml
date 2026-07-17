@@ -1,0 +1,41 @@
+---
+- hosts: hbase-regionservers
+  serial: 1
+  become: yes
+  vars:
+    env_name: default
+    hbase_bin: "{{ hbase_distr_prefix }}-{{ env_name }}-{{hbase_version }}/bin"
+    hbase_user: hadoop
+
+  tasks:
+  - name: switch off balancer
+    shell: "echo 'balance_switch false' | {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} shell"
+    become: yes
+    become_user: hadoop
+
+  - name: unload regions
+    #shell: "HBASE_NOEXEC=true {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=20 unload {{ inventory_hostname }}"
+    shell: "HBASE_NOEXEC=true {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=30 unload `hostname -f`"
+    become: yes
+    become_user: hadoop
+
+  - name: shutdown regionserver
+    service:
+      name: "hbase-regionserver-{{ env_name }}"
+      state: stopped
+
+  - name: start regionserver
+    service:
+      name: "hbase-regionserver-{{ env_name }}"
+      state: started
+
+  - name: load back regions
+    shell: "HBASE_NOEXEC=true {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=30 load `hostname -f`"
+    become: yes
+    become_user: hadoop
+
+  - name: switch on balancer
+    shell: "echo 'balance_switch true' |{{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} shell"
+    become: yes
+    become_user: hadoop
+

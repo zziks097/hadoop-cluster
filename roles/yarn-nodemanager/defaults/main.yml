@@ -1,0 +1,14 @@
+hadoop_distr_prefix: /opt/hadoop
+hadoop_var_prefix: /var/hadoop
+yarn_user: yarn
+yarn_user_shell: /usr/sbin/nologin
+env_name: default
+yarn_start_nodemanager: true
+app_home_admin: "/opt/apache-ranger/ranger-{{ ranger_version }}-admin"
+app_home_usersync: "/opt/apache-ranger/ranger-{{ ranger_version }}-usersync"
+app_etc_conf_admin: "/etc/ranger/admin"
+app_etc_conf_usersync: "/etc/ranger/usersync"
+app_home_hdfs_plugin: "/opt/apache-ranger/ranger-{{ ranger_version }}-hdfs-plugin"
+app_home_yarn_plugin: "/opt/apache-ranger/ranger-{{ ranger_version }}-yarn-plugin"
+app_home_hive_plugin: "/opt/apache-ranger/ranger-{{ ranger_version }}-hive-plugin"
+java_home: "/usr/lib/jvm/java-8-openjdk-amd64"

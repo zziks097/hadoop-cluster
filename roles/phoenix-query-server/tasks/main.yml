@@ -1,0 +1,47 @@
+---
+- name: put hbase-site.xml
+  template:
+    src: hbase-site.xml
+    dest: "{{ phoenix_distr_path }}/config/hbase-site.xml"
+    owner: root
+    group: root
+    mode: 0755
+
+- name: create scripts directory
+  file:
+    path: "{{ scripts_path }}"
+    state: directory
+
+- name: put logs.sh script
+  template:
+    src: logs.sh
+    dest: "{{ scripts_path }}/logs.sh"
+    owner: root
+    group: root
+    mode: 0755
+
+- name: put tar.sh script
+  template:
+    src: tar.sh
+    dest: "{{ scripts_path }}/tar.sh"
+    owner: root
+    group: root
+    mode: 0755
+
+- name: add logs.sh to crontab
+  cron: 
+   name: rotate logs
+   minute: "*/10"
+   job: "{{ scripts_path }}/logs.sh"
+   state: present
+
+- name: add tar.sh to crontab
+  cron:
+   name: compress logs
+   minute: 5
+   hour: 0
+   job: "{{ scripts_path }}/tar.sh"
+   state: present
+
+- name: run query server
+  shell: "sudo -u hadoop bash -c 'HBASE_CONF_DIR={{ phoenix_distr_path }}/config PHOENIX_QUERYSERVER_LOG_DIR={{ phoenix_log_path }} {{ phoenix_distr_path }}/queryserver.py start'"

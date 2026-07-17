@@ -1,0 +1,127 @@
+- set_fact:
+    spark3_package_name: "spark-{{ spark3_version }}-{{ spark_package_type }}.tgz"
+    spark3_package_path: "{{ spark_unarchive_prefix }}/spark-{{ spark3_version }}-{{ spark_package_type }}.tgz"
+    spark3_application_path: "{{ spark3_distr_prefix }}-{{ env_name }}-{{ spark3_version }}"
+    spark3_current_link: "{{ spark3_distr_prefix }}-{{ env_name }}-current"
+
+- name: check Spark package
+  stat: path={{ spark3_package_path }}
+  register: spark3_package_exists
+
+- name: download Spark
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/spark/{{ spark3_package_name }}"
+    dest: "{{ spark3_package_path }}"
+    timeout: 60
+    validate_certs: false
+  when: not spark3_package_exists.stat.exists
+
+- name: unpack Spark
+  unarchive:
+    copy: no
+    src: "{{ spark3_package_path }}"
+    dest: "{{ spark_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: install rsync
+  apt: name=rsync
+
+- name: create {{ spark3_application_path }}
+  shell: rsync -av --exclude=conf/ {{ spark_unarchive_prefix }}/spark-{{ spark3_version }}-{{ spark_package_type }}/ {{ spark3_application_path }}/
+  args:
+    creates: "{{ spark3_application_path }}"
+
+- name: create a -current link
+  file: state=link src={{ spark3_application_path }} dest={{ spark3_current_link }}
+  ignore_errors: "{{ ansible_check_mode }}"
+  
+- name: add Spark user
+  user: name={{ spark_user }} state=present 
+
+- name: Create conf directory
+  file:
+    path: "{{ spark3_application_path }}/conf"
+    owner: "{{ spark_user }}"
+    state: directory
+
+- name: Create logs directory
+  file:
+    path: "{{ spark3_log_dir }}"
+    owner: "{{ spark_user }}"
+    state: directory
+
+- name: create Spark config dir
+  file: path=/etc/spark3-{{ env_name }} state=directory owner=root group=root mode=0755
+
+- name: put /etc/spark3-{{ env_name }}/spark-env.sh
+  template: src=spark-env.sh dest=/etc/spark3-{{ env_name }}/spark-env.sh owner=root group=root mode=0644 backup=yes
+  register: spark_env_sh
+
+- name: create {{ spark3_current_link }}/conf/spark-env.sh
+  file: state=link src=/etc/spark3-{{ env_name }}/spark-env.sh dest={{ spark3_current_link }}/conf/spark-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/spark3-{{ env_name }}/spark-defaults.conf
+  template: src=spark-defaults.conf dest=/etc/spark3-{{ env_name }}/spark-defaults.conf owner=root group=root mode=0644 backup=yes
+  register: spark_defaults_conf
+
+- name: create {{ spark3_current_link }}/conf/spark-defaults.conf
+  file: state=link src=/etc/spark3-{{ env_name }}/spark-defaults.conf dest={{ spark3_current_link }}/conf/spark-defaults.conf
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/spark3-{{ env_name }}/metrics.properties
+  template: src=metrics.properties dest=/etc/spark3-{{ env_name }}/metrics.properties owner=root group=root mode=0644 backup=yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create {{ spark_current_link }}/conf/metrics.properties
+  file: state=link src=/etc/spark3-{{ env_name }}/metrics.properties dest={{ spark3_current_link }}/conf/metrics.properties
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: create {{ spark3_current_link }}/conf/core-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/core-site.xml dest={{ spark3_current_link }}/conf/core-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+  
+- name: create {{ spark3_current_link }}/conf/hdfs-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/hdfs-site.xml dest={{ spark3_current_link }}/conf/hdfs-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: check if hive-site.xml exists
+  stat:
+    path: /etc/hive-{{ env_name }}/hive-site.xml
+  register: hive_site_xml
+
+- name: create {{ spark3_current_link }}/conf/hive-site.xml
+  file: state=link src=/etc/hive-{{ env_name }}/hive-site.xml dest={{ spark3_current_link }}/conf/hive-site.xml
+  when: hive_site_xml.stat.exists == true
+  ignore_errors: "{{ ansible_check_mode }}"
+  
+
+- name: put spark3 jars in place
+  copy:
+    src: "{{ item }}"
+    dest: /opt/
+    mode: "u=rw,g=r,o=r"
+  loop: "{{ spark3_jars_opt }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: "Copy jersey-bundle-1.9.jar"
+  copy:
+    src: "{{ item }}"
+    dest: "{{ spark3_application_path }}/jars"
+    owner: hadoop
+    group: hadoop
+    mode: 0644
+  loop:
+    - jersey-bundle-1.9.jar
+  ignore_errors: "{{ ansible_check_mode }}"
+
+#- name: "add {{ spark3_current_link }}/bin to path and set SPARK3_HOME"
+#  copy:
+#    dest: /etc/profile.d/spark3.sh
+#    mode: 0644
+#    content: |
+#      export PATH=${PATH}:{{ spark3_current_link }}/bin
+#      export SPARK_HOME={{ spark3_current_link }}
+#  when: ansible_distribution == 'Ubuntu'

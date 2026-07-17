@@ -1,0 +1,5 @@
+---
+phoenix_distr_path: "{{ phoenix_distr_prefix }}/apache-phoenix-current-bin/bin"
+scripts_path: "/usr/bin/scripts"
+phoenix_log_path: "/tmp/phoenix"
+is2KafkaZookeperCluster: false

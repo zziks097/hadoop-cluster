@@ -1,0 +1,61 @@
+---
+env_name: default
+hbase_unarchive_prefix: /opt
+hbase_java_home: /usr/lib/jvm/java-8-openjdk-amd64
+# hbase_heapsize: 8000
+hbase_master_heapsize: 2000
+hbase_regionserver_heapsize: 8000
+hadoop_suffix: ""
+hbase_standalone: false
+hbase_distr_prefix: /opt/hbase
+hbase_var_prefix: /var/hbase
+hbase_log_dir: "{{ hbase_distr_prefix }}-{{ env_name }}-{{ hbase_version }}/logs"
+hbase_master_port: 60000
+hbase_master_info_port: 60010
+hbase_regionserver_port: 60020
+hbase_regionserver_info_port: 60030
+zookeeper_leaderport: 3888
+zookeeper_peerport: 2888
+zookeeper_client_port: 2181
+hbase_thrift_port: 9090
+hbase_thrift_info_port: 9095
+hbase_scanner_timeout: 120000
+hbase_rpc_timeout: 120000
+hbase_majorcompaction_interval: 345600000
+hbase_server_keyvalue_maxsize: 73400320
+hbase_hstore_flushers: 3
+hbase_hstore_blockingStoreFiles: 50
+hbase_hstore_compaction_max_size: 2147483648
+hfile_block_cache_size: 0.35
+hbase_rs_jmxremote_port: 10102
+hbase_client_scanner_caching: 2147483647
+hbase_client_scanner_max_result_size: 2097152
+hbase_client_write_buffer: 2097152
+hbase_quota_enabled: "true"
+hbase_regionserver_executor_openregion_threads: 10
+hbase_regionserver_handler_count: 100
+phoenix_memory_percentage: 15
+phoenix_query_threadPoolSize: 512
+phoenix_query_queueSize: 15000
+phoenix_query_timeout: 3600000
+phoenix_query_force_rowkeyorder: "true"
+phoenix_stats_guidepost_width: 1073741824
+phoenix_tracing_enabled: false
+phoenix_rpc_index_handler_count: 30
+phoenix_rpc_metadata_handler_count: 30
+phoenix_mutate_batch_size: 1000
+hbase_offpeak_start_hour: 23
+hbase_offpeak_end_hour: 6
+
+#disruptor_url: "http://central.maven.org/maven2/com/lmax/disruptor/{{ disruptor_version }}/disruptor-{{ disruptor_version }}.jar"
+#disruptor_url: "https://repo1.maven.org/maven2/com/lmax/disruptor/{{ disruptor_version }}/disruptor-{{ disruptor_version }}.jar"
+disruptor_url: "https://nexus.infra.crpt.tech/repository/apache-archive/disruptor/disruptor-3.3.6.jar"
+disruptor_version: 3.3.6
+jmx_prometheus_javaagent_version: 0.12.0
+
+ulimit_nofile_hdfs: 32768
+ulimit_nofile_hbase: 32768
+ulimit_nofile: 32768
+is2KafkaZookeperCluster: false
+hbase_regionserver_global_memstore_size: 0.4
+hbase_storescanner_parallel_seek: "true"

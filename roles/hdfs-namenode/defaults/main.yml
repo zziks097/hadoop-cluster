@@ -1,0 +1,10 @@
+hadoop_distr_prefix: /opt/hadoop
+hadoop_var_prefix: /var/hadoop
+env_name: default
+hdfs_start_first_nn: true
+hdfs_start_secondary_nn: true
+dfs_exclusion_list: []
+new_exclusion_list_enable: False
+dfs_hosts: []
+syslog_nn_size: 10M
+syslog_nn_maxsize: 15M

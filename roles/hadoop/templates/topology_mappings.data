@@ -1,0 +1,5 @@
+[network_topology]
+{% for host in groups['hdfs-datanodes'] %}
+{{ hostvars[host].inventory_hostname }}=/{{ hostvars[host].rack_id }}
+{{ hostvars[host].ansible_host }}=/{{ hostvars[host].rack_id }}
+{% endfor %}

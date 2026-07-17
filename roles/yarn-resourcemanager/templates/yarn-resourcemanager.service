@@ -1,0 +1,25 @@
+[Unit]
+Description=YARN Resourcemanager Service
+Documentation=https://github.com/gitinsky/ansible-role-yarn-resourcemanager
+
+[Service]
+Environment=HADOOP_CLASSPATH=/opt/hadoop/lib/hadoop-lzo.jar
+Type=simple
+User={{ hadoop_user }}
+Group={{ hadoop_user }}
+ExecStart={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/yarn resourcemanager
+StandardOutput=journal
+StandardError=journal
+Restart=always
+{% if yarn_resourcemanager_limitnofile is defined %}
+LimitNOFILE={{ yarn_resourcemanager_limitnofile }}
+{% endif %}
+{% if yarn_resourcemanager_limitnproc is defined %}
+LimitNPROC={{ yarn_resourcemanager_limitnproc }}
+{% endif %}
+{% if yarn_resourcemanager_limitsigpending is defined %}
+LimitSIGPENDING={{ yarn_resourcemanager_limitsigpending }}
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

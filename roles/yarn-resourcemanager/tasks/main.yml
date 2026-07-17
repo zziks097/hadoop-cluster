@@ -1,0 +1,45 @@
+---
+#- name: put yarn-resourcemanager-{{ env_name }}.rb eye config file
+#  template: src=resourcemanager.rb dest=/etc/eye/yarn-resourcemanager-{{ env_name }}.rb owner=root group=root mode=0644
+#  when: "not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>=')))"
+
+#- name: load config in eye
+#  command: bash -c "source /usr/local/rvm/scripts/rvm && eye l /etc/eye/apps.eye"
+#  become: yes
+#  when: "not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>=')))"
+
+- name: put /etc/hadoop-{{ env_name }}/fair-scheduler.xml
+  template: src=fair-scheduler.xml dest=/etc/hadoop-{{ env_name }}/fair-scheduler.xml owner=root group=root mode=0644 backup=yes
+  when: (hadoop_fair_scheduler|default(False) == true)
+  
+- name: put {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/fair-scheduler.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/fair-scheduler.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/fair-scheduler.xml
+  when: (hadoop_fair_scheduler|default(False) == true)
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: put /etc/hadoop-{{ env_name }}/capacity-scheduler.xml
+  template: src=capacity_scheduler_a_offline.xml dest=/etc/hadoop-{{ env_name }}/capacity-scheduler.xml owner=root group=root mode=0644 backup=yes
+  when: (hadoop_capacity_scheduler_offline|default(False) == true)
+
+- name: put {{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/capacity-scheduler.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/capacity-scheduler.xml dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/capacity-scheduler.xml
+  when: (hadoop_capacity_scheduler_offline|default(False) == true)
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put yarn-exclusion list
+  template: src=yarn-exclusion-list dest=/etc/hadoop-{{ env_name }}/yarn-exclusion-list backup=yes
+
+- name: link /etc/hadoop-{{ env_name }}/yarn-exclusion-list
+  file: state=link src=/etc/hadoop-{{ env_name }}/yarn-exclusion-list dest={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/conf/yarn-exclusion-list
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: put systemd unit file to its destination
+  template: src=yarn-resourcemanager.service dest=/etc/systemd/system/yarn-resourcemanager-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  notify: systemctl daemon-reload
+
+- name: enable yarn-resourcemanager service
+  service: name=yarn-resourcemanager-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>=')) and (yarn_start_resourcemanager | bool)"

@@ -1,0 +1,12 @@
+[Unit]
+Description=Apache Kafka Manager ( CMAK )
+After=syslog.target network.target
+
+[Service]
+Type=simple
+User=kafka
+Group=kafka
+ExecStart={{ kafka_manager_app_path }}/bin/cmak -java-home /usr/lib/jvm/jdk-11.0.12
+
+[Install]
+WantedBy=multi-user.target

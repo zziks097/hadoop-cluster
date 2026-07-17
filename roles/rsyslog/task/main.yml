@@ -1,0 +1,27 @@
+---
+
+- name: copy file for greylog
+  template: src=syslog_to_greylog.conf dest=/etc/rsyslog.d/syslog_to_greylog.conf owner=root group=root mode=0644
+  when:
+    - grey_log_enable|default(false)|bool == true
+
+- name: copy rsyslog.conf for greylog
+  template: src=rsyslog.conf dest=/etc/rsyslog.conf owner=root group=root mode=0644
+  when:
+    - grey_log_enable|default(false)|bool == true
+
+- name: copy set rsyslog for greylog
+  template: src=rsyslog dest=/etc/logrotate.d/rsyslog owner=root group=root mode=0644
+  when:
+    - grey_log_enable|default(false)|bool == true
+
+- name: copy logrotate cron.hourly
+  shell: cp /etc/cron.daily/logrotate /etc/cron.hourly/logrotate
+  when:
+    - grey_log_enable|default(false)|bool == true
+- name: Restart service rsyslog
+  service:
+    name: rsyslog
+    state: restarted
+  when:
+    - grey_log_enable|default(false)|bool == true

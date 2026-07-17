@@ -1,0 +1,10 @@
+---
+- name: Install native library for Snappy
+  apt:
+    name: "{{ _packages }}"
+    state: present
+  vars:
+    _packages:
+    - libsnappy-dev
+    - libsnappy1v5
+  when: "ansible_os_family == 'Debian'"

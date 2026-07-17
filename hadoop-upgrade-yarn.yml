@@ -1,0 +1,49 @@
+---
+# upgrade yarn
+- hosts: yarn-resourcemanager
+  serial: 1
+  vars:
+    env_name: default
+  become: yes
+
+  roles:
+  - role: yarn-resourcemanager
+
+  post_tasks:
+  - name: restart yarn-resorcemanager
+    systemd:
+      name: "yarn-resourcemanager-{{ env_name }}"
+      state: restarted
+      daemon_reload: yes
+
+- hosts: yarn-resourcemanager[0]
+  vars:
+    env_name: default
+  become: yes
+
+  roles:
+  - role: hadoop-jobhistoryserver
+
+  post_tasks:
+  - name: restart jobhistoryserver
+    systemd:
+      name: "hadoop-jobhistoryserver-{{ env_name }}"
+      state: restarted
+      daemon_reload: yes
+
+- hosts: yarn-nodemanagers
+  vars:
+    env_name: default
+  become: yes
+  serial: 1
+
+  roles:
+  - role: yarn-nodemanager
+
+  post_tasks:
+  - name: restart yarn-nodemanager
+    systemd:
+      name: "yarn-nodemanager-{{ env_name }}"
+      state: restarted
+      daemon_reload: yes
+

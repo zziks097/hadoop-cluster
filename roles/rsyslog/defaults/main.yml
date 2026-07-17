@@ -1,0 +1,4 @@
+---
+
+syslog_nn_size: 10M
+syslog_nn_maxsize: 15M

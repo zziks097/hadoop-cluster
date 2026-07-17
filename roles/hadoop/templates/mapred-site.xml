@@ -1,0 +1,148 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+
+<!-- Put site-specific property overrides in this file. -->
+
+<configuration>
+
+<property>
+  <name>mapreduce.framework.name</name>
+  <value>yarn</value>
+  <description>Execution framework set to Hadoop YARN.</description>
+</property>
+
+<property>
+  <name>mapreduce.jobhistory.address</name>
+  <value>{{ jobhistory_host }}:{{ jobhistory_port }}</value>
+  <description>MapReduce JobHistory Server IPC host:port</description>
+</property>
+
+<property>
+  <name>mapreduce.jobhistory.webapp.address</name>
+  <value>{{ jobhistory_host }}:{{ jobhistory_webapp_port }}</value>
+  <description>MapReduce JobHistory Server Web UI host:port</description>
+</property>
+
+<property>
+  <name>mapreduce.jobhistory.intermediate-done-dir</name>
+  <value>/mr-history/tmp</value>
+  <description>Directory where history files are written by MapReduce jobs.</description>
+</property>
+
+<property>
+  <name>mapreduce.jobhistory.done-dir</name>
+  <value>/mr-history/done</value>
+  <description>Directory where history files are archived by the MR JobHistory Server.</description>
+</property>
+
+<property>
+  <name>mapreduce.map.memory.mb</name>
+  <value>{{ mapred_mapreduce_map_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.reduce.memory.mb</name>
+  <value>{{ mapred_mapreduce_reduce_mem }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.map.java.opts</name>
+  <value>{{ mapred_mapreduce_map_xmx }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.reduce.java.opts</name>
+  <value>{{ mapred_mapreduce_reduce_xmx }}</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.map.speculative</name>
+  <value>false</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.reduce.speculative</name>
+  <value>false</value>
+  <description>...</description>
+</property>
+
+<property>
+  <name>mapreduce.shuffle.port</name>
+  <value>{{ yarn_shuffle_port }}</value>
+</property>
+
+<property>
+  <name>mapreduce.jobhistory.admin.address</name>
+  <value>{{ jobhistory_host }}:{{ jobhistory_admin_port }}</value>
+</property>
+
+<property>
+  <name>yarn.app.mapreduce.am.hard-kill-timeout-ms</name>
+  <value>600000</value>
+</property>
+
+<property>
+  <name>mapreduce.map.output.compress.codec</name>
+  <value>org.apache.hadoop.io.compress.SnappyCodec</value>
+</property>
+
+<property>
+  <name>mapreduce.output.fileoutputformat.compress.codec</name>
+  <value>org.apache.hadoop.io.compress.SnappyCodec</value>
+</property>
+
+<property>
+  <name>mapreduce.map.output.compress</name>
+  <value>true</value>
+</property>
+
+<property>
+  <name>yarn.app.mapreduce.am.env</name>
+  <value>HADOOP_MAPRED_HOME={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/</value>
+</property>
+
+<property>
+  <name>mapreduce.map.env</name>
+  <value>HADOOP_MAPRED_HOME={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/</value>
+</property>
+
+<property>
+  <name>mapreduce.reduce.env</name>
+  <value>HADOOP_MAPRED_HOME={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/</value>
+</property>
+
+{% if not timeline_service_enabled %}
+<property>
+  <name>hadoop.yarn.timeline-service.enabled</name>
+  <value>false</value>
+</property>
+{% endif %}
+
+<property>
+  <name>mapreduce.map.maxattempts</name>
+  <value>{{ mapreduce_map_maxattempts }}</value>
+</property>
+
+<property>
+  <name>mapreduce.task.timeout</name>
+  <value>{{ mapreduce_task_timeout }}</value>
+</property>
+
+{% if mapred_task_timeout is defined %}
+<property>
+  <name>mapred.task.timeout</name>
+  <value>{{ mapred_task_timeout }}</value>
+</property>
+{% endif %}
+
+<property>
+  <name>mapreduce.job.queuename</name>
+  <value>{{ mapreduce_job_queuename }}</value>
+</property>
+
+</configuration>

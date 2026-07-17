@@ -1,0 +1,26 @@
+[Unit]
+Description=Apache Hive Metastore Service
+After=network.target
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=multi-user.target
+
+[Service]
+LimitNOFILE=65535
+Environment=LC_ALL=en_US.UTF-8
+Environment=LANG=en_US.UTF-8
+#Environment=HIVE_HOME={{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}
+#Environment=HIVE_CONF_DIR={{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/conf
+Type=simple
+User={{ hive_user }}
+Group={{ hive_group }}
+ExecStart={{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/bin/hive --service metastore --hiveconf hive.root.logger={{ hive_root_logger }}
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
+

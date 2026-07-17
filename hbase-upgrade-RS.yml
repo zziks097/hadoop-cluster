@@ -1,0 +1,58 @@
+---
+- hosts: hbase-regionservers
+  serial: 1
+  become: yes
+  vars:
+    env_name: default
+    hbase_bin: "{{ hbase_distr_prefix }}-{{ env_name }}-{{hbase_version }}/bin"
+    hbase_user: hadoop
+
+  roles:
+  - role: hbase
+  - role: phoenix
+  - role: hbase-regionserver
+
+  post_tasks:
+  - name: flush all handlers
+    meta: flush_handlers
+    
+  - name: switch off balancer and splitting
+    shell: |
+      cat <<EOF | {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} shell
+      balance_switch false
+      splitormerge_switch 'SPLIT', false
+      EOF
+    become: yes
+    become_user: hadoop
+
+  - name: unload regions
+    #shell: "HBASE_NOEXEC=true {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=20 unload {{ inventory_hostname }}"
+    shell: "export HBASE_NOEXEC=true; export HBASE_OPTS='-Dhbase.rpc.timeout=60000'; {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=20 unload `hostname -f`"
+    become: yes
+    become_user: hadoop
+
+  - name: shutdown regionserver
+    systemd:
+      name: "hbase-regionserver-{{ env_name }}"
+      state: stopped
+      daemon_reload: yes
+
+  - name: start regionserver
+    service:
+      name: "hbase-regionserver-{{ env_name }}"
+      state: started
+
+  - name: load back regions
+    shell: "export HBASE_NOEXEC=true; export HBASE_OPTS='-Dhbase.rpc.timeout=60000'; {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} org.jruby.Main {{ hbase_bin }}/region_mover.rb --file=/tmp/regions-save --maxthreads=20 load `hostname -f`"
+    become: yes
+    become_user: hadoop
+
+  - name: switch on balancer and splitting
+    shell: |
+      cat << EOF  | {{ hbase_bin }}/hbase --config /etc/hbase-{{ env_name }} shell
+      balance_switch true
+      splitormerge_switch 'SPLIT', true
+      EOF
+    become: yes
+    become_user: hadoop
+

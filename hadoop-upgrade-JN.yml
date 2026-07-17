@@ -1,0 +1,72 @@
+---
+# Step 2
+# upgrade JNs
+#
+- hosts: hdfs-journalnodes
+  become: yes
+  serial: 1
+  vars:
+    env_name: default
+
+  pre_tasks:
+# kludge: see https://issues.apache.org/jira/browse/HDFS-15060
+  - name: force log roll
+    become: yes
+    become_user: "{{ hadoop_user }}"
+    shell: "{{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs dfsadmin -rollEdits"
+
+  roles:
+  - role: hadoop
+  - role: hdfs-journalnode
+
+  post_tasks:
+  - name: restart JN
+    systemd:
+      daemon_reload: yes
+      name: "hdfs-journalnode-{{ env_name }}"
+      state: restarted
+
+  - name: delay for settle
+    become: no
+    wait_for: timeout=30
+    delegate_to: localhost
+
+# kludge (again): see https://issues.apache.org/jira/browse/HDFS-15060
+  - name: force log roll again
+    become: yes
+    become_user: "{{ hadoop_user }}"
+    shell: "{{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs dfsadmin -rollEdits"
+#
+#- hosts: hdfs-namenodes[0]
+#  become: yes
+#  become_user: "{{ hadoop_user }}"
+#  vars:
+#    env_name: default
+#  
+#  tasks:
+#  - name: get active NN
+#    shell: >
+#      {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs haadmin -getAllServiceState |
+#      awk '$2=="active" {split($1,f,":"); print f[1]}'
+#    register: get_active_nn
+#    check_mode: no
+#
+#  - name: set as var
+#    set_fact:
+#      active_nn: "{{ get_active_nn.stdout }}"
+#      standby_nns: "{{ groups['hdfs-namenodes'] | difference(get_active_nn.stdout) }}"
+#
+#  - name: print active NN
+#    debug:
+#      msg: "Active: {{ active_nn }} Standby: {{ standby_nns }}"
+#
+#- hosts: "{{ hostvars[groups['hdfs-namenodes'][0]].active_nn }}"
+#  become: yes
+#  serial: 1
+#  vars:
+#    env_name: default
+#  tasks:
+#  - name: force log roll
+#    become: yes
+#    become_user: "{{ hadoop_user }}"
+#    shell: "{{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs dfsadmin -rollEdits"

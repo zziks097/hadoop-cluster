@@ -1,0 +1,2 @@
+env_name: default
+spark_hdfs_nameservice_id: "{{ project_stand }}"

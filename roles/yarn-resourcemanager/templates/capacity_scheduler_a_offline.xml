@@ -1,0 +1,176 @@
+<?xml version="1.0"?>
+<configuration>
+  <property>
+    <name>yarn.scheduler.capacity.maximum-am-resource-percent</name>
+    <value>{{ yarn_scheduler_capacity_maximum_am_resource_percent }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.maximum-applications</name>
+    <value>{{ yarn_scheduler_capacity_maximum_applications }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.node-locality-delay</name>
+    <value>{{ yarn_scheduler_capacity_node_locality_delay }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.resource-calculator</name>
+    <value>org.apache.hadoop.yarn.util.resource.DominantResourceCalculator</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.queue-mappings-override.enable</name>
+    <value>false</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.acl_administer_queue</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.capacity</name>
+    <value>100</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.queues</name>
+    <value>root.analytics,root.default,root.etl,root.spa</value>
+  </property>
+
+
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.acl_administer_queue</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.acl_submit_applications</name>
+    <value>{{ yarn_scheduler_capacity_root_root_analytics_acl_submit_applications }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.minimum-user-limit-percent</name>
+    <value>100</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.maximum-capacity</name>
+    <value>40</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.user-limit-factor</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.state</name>
+    <value>RUNNING</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.capacity</name>
+    <value>10</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.ordering-policy</name>
+    <value>fair</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.analytics.ordering-policy.fair.enable-size-based-weight</name>
+    <value>true</value>
+  </property>
+
+
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.acl_submit_applications</name>
+    <value>{{ yarn_scheduler_capacity_root_root_default_acl_submit_applications }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.maximum-capacity</name>
+    <value>0</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.user-limit-factor</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.state</name>
+    <value>RUNNING</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.capacity</name>
+    <value>0</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.default.ordering-policy</name>
+    <value>fifo</value>
+  </property>
+
+
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.acl_administer_queue</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.acl_submit_applications</name>
+    <value>{{ yarn_scheduler_capacity_root_root_etl_acl_submit_applications }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.minimum-user-limit-percent</name>
+    <value>100</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.maximum-capacity</name>
+    <value>90</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.user-limit-factor</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.state</name>
+    <value>RUNNING</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.capacity</name>
+    <value>85</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.ordering-policy</name>
+    <value>fair</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.etl.ordering-policy.fair.enable-size-based-weight</name>
+    <value>true</value>
+  </property>
+
+
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.acl_administer_queue</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.acl_submit_applications</name>
+    <value>{{ yarn_scheduler_capacity_root_root_spa_acl_submit_applications }}</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.minimum-user-limit-percent</name>
+    <value>100</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.maximum-capacity</name>
+    <value>20</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.user-limit-factor</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.state</name>
+    <value>RUNNING</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.capacity</name>
+    <value>5</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.ordering-policy</name>
+    <value>fair</value>
+  </property>
+  <property>
+    <name>yarn.scheduler.capacity.root.root.spa.ordering-policy.fair.enable-size-based-weight</name>
+    <value>true</value>
+  </property>
+
+</configuration>

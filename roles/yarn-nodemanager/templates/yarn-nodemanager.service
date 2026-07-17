@@ -1,0 +1,25 @@
+[Unit]
+Description=YARN Nodemanager Service
+Documentation=https://github.com/gitinsky/ansible-role-yarn-nodemanager
+
+[Service]
+{% if yarn_nodemanager_limitnofile is defined %}
+LimitNOFILE={{ yarn_nodemanager_limitnofile }}
+{% else %}
+LimitNOFILE=65535
+{% endif %}
+LimitNPROC=102400
+LimitSIGPENDING=102400
+Environment=LC_ALL=en_US.UTF-8
+Environment=LANG=en_US.UTF-8
+Environment=HADOOP_CLASSPATH=/opt/hadoop/lib/hadoop-lzo.jar
+Type=simple
+User={{ yarn_user }}
+Group={{ yarn_user }}
+ExecStart={{ hadoop_distr_prefix }}-{{ env_name }}-{{ hadoop_version }}/bin/yarn nodemanager
+StandardOutput=journal
+StandardError=journal
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

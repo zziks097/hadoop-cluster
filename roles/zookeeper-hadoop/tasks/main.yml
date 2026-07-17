@@ -1,0 +1,124 @@
+---
+
+- name: check Zookeeper package
+  stat: path=/opt/zookeeper-{{ zookeeper_version }}-bin.tar.gz
+  register: zookeeper_package_exists
+  
+
+- name: check Zookeeper package
+  stat: path=/opt/zookeeper-{{ zookeeper_version }}.tar.gz
+  register: zokeeper_package_exists
+  
+
+- name: download Zookeeper
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/zookeeper/apache-zookeeper-{{ zookeeper_version }}-bin.tar.gz"
+    dest: "{{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}-bin.tar.gz"
+    timeout: 60
+    validate_certs: false
+  when: not zookeeper_package_exists.stat.exists and zookeeper_version > '3.6.2'
+
+- name: download Zookeeper
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/zookeeper/apache-zookeeper-{{ zookeeper_version }}.tar.gz"
+    dest: "{{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}.tar.gz"
+    timeout: 60
+    validate_certs: false
+  when: not zokeeper_package_exists.stat.exists and zookeeper_version < '3.6.3'
+
+
+- name: unpack Zookeepr
+  unarchive:
+    copy: no
+    src: "{{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}-bin.tar.gz"
+    dest: "{{ zookeeper_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: zookeeper_version > '3.6.2'
+
+- name: unpack Zookeepr
+  unarchive:
+    copy: no
+    src: "{{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}.tar.gz"
+    dest: "{{ zookeeper_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: zookeeper_version < '3.6.3'
+
+#- name: Move to {{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}
+#  shell: mv {{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }}-bin {{ zookeeper_unarchive_prefix }}/zookeeper-{{ #zookeeper_version }}
+
+- name: create {{ zookeeper_distr_prefix }}
+  shell: cp -r {{ zookeeper_unarchive_prefix }}/apache-zookeeper-{{ zookeeper_version }}-bin {{ zookeeper_distr_prefix }} creates={{ zookeeper_distr_prefix }}
+  when: zookeeper_version > '3.6.2'
+
+- name: create {{ zookeeper_distr_prefix }}
+  shell: cp -r {{ zookeeper_unarchive_prefix }}/zookeeper-{{ zookeeper_version }} {{ zookeeper_distr_prefix }} creates={{ zookeeper_distr_prefix }}
+  when: zookeeper_version < '3.6.3'
+
+- name: add Zookeeper user
+  user: name={{ zookeeper_user }} shell=/usr/sbin/nologin state=present
+
+- name: make {{ zookeeper_var_prefix }}
+  file: path={{ zookeeper_var_prefix }} state=directory owner={{ zookeeper_user }} group={{ zookeeper_user }} mode=0700
+  when: ansible_os_family != 'Elbrus'
+
+- name: make {{ zookeeper_var_prefix }}
+  file: path={{ zookeeper_var_prefix }} state=directory owner={{ zookeeper_user }} group={{ zookeeper_user }}
+  when: ansible_os_family == 'Elbrus'
+
+- name: make {{ zookeeper_distr_prefix }}/conf
+  file: path={{ zookeeper_distr_prefix }}/conf state=directory owner=root group=root mode=0755
+
+- name: put {{ zookeeper_distr_prefix }}/conf/zoo.cfg
+  template: src=zoo.cfg dest={{ zookeeper_distr_prefix }}/conf/zoo.cfg owner=root group=root mode=0644 backup=yes
+
+- name: put {{ zookeeper_distr_prefix }}/conf/zookeeper-env.sh
+  template: src=zookeeper-env.sh dest={{ zookeeper_distr_prefix }}/conf/zookeeper-env.sh owner=root group=root mode=0644 backup=yes
+
+- name: put {{ zookeeper_distr_prefix }}/conf/jmx_prometheus_javaagent.yaml
+  template: src=jmx_prometheus_javaagent.yaml dest={{ zookeeper_distr_prefix }}/conf/jmx_prometheus_javaagent.yaml owner=root group=root mode=0644 backup=yes
+
+- name: download the Prom JMX exporter
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/prometheus/jmx_prometheus_javaagent-0.3.1.jar"
+    dest: "{{ zookeeper_distr_prefix }}/lib/jmx_prometheus_javaagent-0.3.1.jar"
+    timeout: 60
+    validate_certs: false
+
+
+
+- name: put {{ zookeeper_distr_prefix }}/bin/{{ zookeeper_start }}
+  template: src=zookeeper_start.sh dest={{ zookeeper_distr_prefix }}/bin/{{ zookeeper_start }}
+  when: ansible_os_family == 'Elbrus'
+
+- name: put {{ zookeeper_distr_prefix }}/bin/{{ zookeeper_start }}
+  shell: chmod 0755 {{ zookeeper_distr_prefix }}/bin/{{ zookeeper_start }}
+  when: ansible_os_family == 'Elbrus'
+
+- name: make {{ zookeeper_log_prefix }}
+  file: path={{ zookeeper_log_prefix }} state=directory owner={{ zookeeper_user }} group={{ zookeeper_user }} mode=0700
+  when: ansible_os_family != 'Elbrus'
+
+- name: make {{ zookeeper_log_prefix }}
+  file: path={{ zookeeper_log_prefix }} state=directory owner={{ zookeeper_user }} group={{ zookeeper_user }}
+  when: ansible_os_family == 'Elbrus'
+
+- name: put {{ zookeeper_var_prefix }}/myid
+  template: src=zookeeper/myid dest={{ zookeeper_var_prefix }}/myid owner=root group=root mode=0644 backup=yes
+
+  #- name: put zookeeper.rb eye config file
+  #  template: src=zookeeper/eye.rb dest=/etc/eye/zookeeper-{{ env_name }}.rb owner=root group=root mode=0644 backup=yes
+  #  when: ansible_os_family != 'Elbrus' and (not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>='))))
+
+  #- name: load config in eye
+  #  command: bash -c "source /usr/local/rvm/scripts/rvm && eye l /etc/eye/apps.eye"
+  #  become: yes
+  #  when: ansible_os_family != 'Elbrus' and (not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>='))))
+
+- name: put systemd unit file to its destination
+  template: src=zookeeper.service dest=/etc/systemd/system/zookeeper-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and ansible_distribution_version is version_compare('16.04', '>=')"
+  notify: systemctl daemon-reload
+
+- name: enable zookeeper service
+  service: name=zookeeper-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and ansible_distribution_version is version_compare('16.04', '>=') and (zookeeper_start_service | bool)"

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+  <property>
+    <name>tez.am.resource.memory.mb</name>
+    <value>{{ yarn_scheduler_min_mem }}</value>
+  </property>
+  <property>
+    <name>tez.history.logging.service.class</name>
+    <value>org.apache.tez.dag.history.logging.ats.ATSHistoryLoggingService</value>
+  </property>
+  <property>
+    <name>tez.lib.uris</name>
+    <value>${fs.defaultFS}/apps/tez/tez.tar.gz</value>
+  </property>
+  <property>
+    <name>tez.task.resource.memory.mb</name>
+    <value>1024</value>
+  </property>
+  <property>
+    <name>tez.tez-ui.history-url.base</name>
+    <value>http://{{ tez_tez_ui_history_url_base }}:{{ tez_tez_ui_history_url_port }}/tez-ui</value>
+  </property>
+  <property>
+    <name>tez.use.cluster.hadoop-libs</name>
+    <value>True</value>
+  </property>
+  <property>
+    <name>tez.am.tez-ui.history-url.template</name>
+    <value>__HISTORY_URL_BASE__?viewPath=/#/tez-app/__APPLICATION_ID__</value>
+  </property>
+  <property>
+    <name>tez.am.view-acls</name>
+    <value>*</value>
+  </property>
+  <property>
+   <name>tez.queue.name</name>
+   <value>{{ tez_queue_name_default }}</value>
+  </property>
+</configuration>

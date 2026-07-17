@@ -1,0 +1,15 @@
+---
+- name: install ntp packages
+  apt:
+    name: "{{ ntp_packages }}"
+    state: present
+  vars:
+    ntp_packages:
+     - ntp
+     - ntpdate
+
+- name: enable ntp service
+  service:
+    name: ntp
+    state: started
+    enabled: yes

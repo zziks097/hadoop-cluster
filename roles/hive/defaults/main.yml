@@ -1,0 +1,28 @@
+env_name: default
+hive_unarchive_prefix: /opt
+hive_distr_prefix: /opt/hive
+hive_version: 3.1.3
+hive_package_type: "bin"
+hive_user: hive
+hive_group: hadoop
+hive_log_dir: "{{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}/logs"
+hive_ui_port: 9999
+hive_metastote_port: 9083
+hive_server2_thrift_port: 10000
+hive_root_logger: "INFO,console"
+hive_warehouse_dir: "/hive/warehouse"
+hive_jdbc_url: "jdbc:postgresql://localhost:5432/hive"
+hive_db_user: "hive"
+hive_db_pass: ""
+hive_aux_jars:
+  - hudi-common-0.6.1-SNAPSHOT.jar
+  - hudi-hadoop-mr-0.6.1-SNAPSHOT.jar
+  - hudi-hadoop-mr-bundle-0.6.1-SNAPSHOT.jar
+hive_execution_engine: spark
+tez_tez_ui_history_url_base: host1
+tez_task_resource_memory_mb: 1024
+tez_tez_ui_history_url_base: 8880
+tez_queue_name_default: "default"
+tez_enable: false
+tez_tez_ui_history_url_port: 9999
+hive_server2_webui_host: "0.0.0.0"

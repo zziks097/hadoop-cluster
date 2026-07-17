@@ -1,0 +1,20 @@
+spark_package_type: bin-hadoop2.7
+spark_unarchive_prefix: /opt
+spark3_distr_prefix: /opt/spark3
+spark3_version: 3.0.0
+spark_user: hadoop
+env_name: default
+spark3_log_dir: "{{ spark3_distr_prefix }}-{{ env_name }}-{{ spark3_version }}/logs"
+spark_hdfs_nameservice_id: "{{ project_stand }}"
+spark3_history_ui_port: 18082
+spark3_jars_opt:
+  - clickhouse-jdbc-0.2.4-shaded.jar
+  - postgresql-42.2.13.jar
+  - kafka-clients-2.5.0.jar
+  - jersey-bundle-1.9.jar
+spark3_dynamicAllocation_enabled: true
+spark3_shuffle_service_enabled: true
+spark3_yarn_queue: default
+spark3_log4j_enable: false
+spark3_filter_StringToMatch: ""
+spark3_log_level: "INFO"

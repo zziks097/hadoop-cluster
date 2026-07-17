@@ -1,0 +1,7 @@
+- name: restart kafka-manager
+  systemd:
+    name: kafka-manager.service
+    state: restarted
+
+- name: systemctl daemon-reload
+  shell: "systemctl daemon-reload"

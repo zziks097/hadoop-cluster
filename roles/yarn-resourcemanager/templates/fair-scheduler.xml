@@ -1,0 +1,74 @@
+<allocations>
+{% if fair_scheduler_queues is defined %}
+  <queue name="root">
+{% if fair_scheduler_queue_max_resources_default  is defined %}
+    <maxResources>{{ fair_scheduler_queue_min_resources_default }}</maxResources>
+{% else %}
+    <minResources>8192 mb,1 vcores</minResources>
+{% endif %}
+{% if fair_scheduler_queue_max_resources_default  is defined %}
+    <maxResources>{{ fair_scheduler_queue_max_resources_default }}</maxResources>
+{% else %}
+    <maxResources>40000 mb, 4 vcores</maxResources>
+{% endif %}
+    <maxAMShare>0.7</maxAMShare>
+    <weight>100</weight>
+{% if fair_scheduler_scheduling_policy  is defined %}
+    <schedulingPolicy>{{ fair_scheduler_scheduling_policy }}</schedulingPolicy> 
+{% endif %}
+    
+{% for q in fair_scheduler_queues %}
+    <queue name="{{ q.name }}">
+{% if q.minResources  is defined %}
+        <minResources>{{ q.minResources }}</minResources>
+ {%endif %}
+{% if q.maxResources  is defined %}
+        <maxResources>{{ q.maxResources }}</maxResources>
+ {%endif %}
+{% if q.maxRunningApps  is defined %}
+        <maxRunningApps>{{ q.maxRunningApps }}</maxRunningApps>
+ {%endif %}
+ {% if q.weight  is defined %}
+        <weight>{{ q.weight }}</weight>
+ {%endif %}
+ {% if q.maxAMShare  is defined %}
+        <maxAMShare>{{ q.maxAMShare }}</maxAMShare>
+ {%endif %}
+{% if q.fairSharePreemptionThreshold  is defined %}
+        <fairSharePreemptionThreshold>{{ q.fairSharePreemptionThreshold }}</fairSharePreemptionThreshold>
+ {%endif %}
+ {% if q.fairSharePreemptionTimeout  is defined %}
+        <fairSharePreemptionTimeout>{{ q.fairSharePreemptionTimeout }}</fairSharePreemptionTimeout>
+ {%endif %} 
+{% if q.schedulingPolicy  is defined %}
+        <schedulingPolicy>{{ q.schedulingPolicy }}</schedulingPolicy>
+ {%endif %}
+ {% if q.aclSubmitApps is defined %}
+        <aclSubmitApps>{{ q.aclSubmitApps }}</aclSubmitApps>
+ {% else %}
+        <aclSubmitApps>*</aclSubmitApps>
+ {% endif %}
+        <aclAdministerApps>*</aclAdministerApps>
+    </queue>
+{% endfor %}
+  </queue>
+{%endif %}
+
+{% if fair_scheduler_queue_max_resources_default  is defined %}
+    <queueMaxResourcesDefault>{{ fair_scheduler_queue_max_resources_default }}</queueMaxResourcesDefault>
+{% endif %}
+{% if fair_scheduler_default_scheduling_policy  is defined %}
+    <defaultQueueSchedulingPolicy>{{ fair_scheduler_default_scheduling_policy }}</defaultQueueSchedulingPolicy>
+{% endif %}
+      
+    <queuePlacementPolicy>
+        <rule name="specified" create="false"/>
+{% if fair_scheduler_default_queue  is defined %}
+        <rule name="default" queue="{{ fair_scheduler_default_queue }}"/>
+{% else %}
+        <rule name="default" queue="default"/>
+{% endif %}
+    </queuePlacementPolicy>
+</allocations>
+
+

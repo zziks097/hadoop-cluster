@@ -1,0 +1,2 @@
+# Daily hbase snapshot
+{{ hbase_snapshot_cron }} root /usr/local/sbin/hbase-snapshot-all.sh

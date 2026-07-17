@@ -1,0 +1,91 @@
+---
+- name: install modules required for http checks
+  apt:
+    name: "{{ _packages }}"
+    state: present
+  vars:
+    _packages:
+    - python-httplib2
+
+- name: create phoenix_distr_prefix directory
+  file: dest={{ phoenix_distr_prefix }} state=directory owner=root group=root mode=0755
+
+- name: download phoenix
+  get_url:
+    #url: "https://archive.apache.org/dist/phoenix/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}/bin/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin.tar.gz"
+    #url: "http://nexus.crpt.tech/repository/apache-archive/phoenix/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}/bin/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin.tar.gz"
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/phoenix/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin.tar.gz"
+    dest: "{{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin.tar.gz"
+    timeout: 60
+    validate_certs: false
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create phoenix directory
+  file: dest="{{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin" state=directory owner=root group=root mode=0755
+
+- name: unarchive phoenix
+  unarchive:
+    src: "{{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin.tar.gz"
+    dest: "{{ phoenix_distr_prefix }}"
+    copy: no
+    mode: "u+rw,go+r"
+    owner: root
+    group: root
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: fix permissions
+  file: dest="{{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin" state=directory owner=root group=root mode="u+rwX,go+rX" recurse=yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create a -current symlink
+  file: state=link src={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin dest={{ phoenix_distr_prefix }}/apache-phoenix-current-bin
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create a symlink for phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-server.jar
+  file: state=link
+        src={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin/phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-server.jar
+        dest={{ hbase_distr_prefix }}-{{ env_name }}-{{ hbase_version }}/lib/phoenix-HBase-server.jar
+  register: phoenix_jar
+  tags: link
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# - file: dest=/opt/hbase/lib/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-server.jar state=absent
+#   when: remove is defined
+#   tags: remove
+
+- name: create a symlink for hbase-site.xml
+  file: state=link
+        src=/etc/hbase-{{ env_name }}/hbase-site.xml
+        dest={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin/bin/hbase-site.xml
+        force=yes
+  tags: config
+
+- name: create a symlink for hbase-policy.xml
+  file: state=link
+        src=/etc/hbase-{{ env_name }}/hbase-policy.xml
+        dest={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin/bin/hbase-policy.xml
+  tags: config
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create a symlink for hdfs-site.xml
+  file: state=link
+        src=/etc/hadoop-{{ env_name }}/hdfs-site.xml
+        dest={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin/bin/hdfs-site.xml
+  tags: config
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create a symlink for core-site.xml
+  file: state=link
+        src=/etc/hadoop-{{ env_name }}/core-site.xml
+        dest={{ phoenix_distr_prefix }}/apache-phoenix-{{ phoenix_version }}-HBase-{{ phoenix_hbase_version }}-bin/bin/core-site.xml
+  tags: config
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "add {{ phoenix_distr_prefix }}/apache-phoenix-current-bin/bin to PATH"
+  copy: 
+    dest: /etc/profile.d/phoenix.sh
+    mode: 0644
+    content: |
+      export PATH=${PATH}:{{ phoenix_distr_prefix }}/apache-phoenix-current-bin/bin
+  when: ansible_distribution == 'Ubuntu'
+

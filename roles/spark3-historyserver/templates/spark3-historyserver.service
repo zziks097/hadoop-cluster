@@ -1,0 +1,21 @@
+[Unit]
+Description=Spark 3 History Server Service
+
+[Service]
+LimitNOFILE=65535
+Environment=LC_ALL=en_US.UTF-8
+Environment=LANG=en_US.UTF-8
+Environment=SPARK_HOME={{ spark3_distr_prefix }}-{{ env_name }}-current
+Type=forking
+User=hadoop
+Group=hadoop
+ExecStart={{ spark3_distr_prefix }}-{{ env_name }}-current/sbin/start-history-server.sh
+ExecStop={{ spark3_distr_prefix }}-{{ env_name }}-current/sbin/stop-history-server.sh
+PIDFile=/tmp/spark-{{ spark_user }}-org.apache.spark.deploy.history.HistoryServer-1.pid
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=40
+
+[Install]
+WantedBy=multi-user.target

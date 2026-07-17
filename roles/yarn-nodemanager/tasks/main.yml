@@ -1,0 +1,42 @@
+---
+- name: add YARN user
+  user: name={{ yarn_user }} shell={{ yarn_user_shell }} state=present
+
+- name: create yarn_nodemanager_local_dirs dirs
+  file:
+    path: "{{ item }}"
+    state: "directory"
+    owner: "{{ yarn_user }}"
+    group: "{{ yarn_user }}"
+  with_items: "{{ yarn_nodemanager_local_dirs }}"
+
+- name: create log directory
+  file: dest={{ hadoop_distr_prefix }}/logs/userlogs state=directory owner={{ yarn_user }} group={{ yarn_user }}
+
+
+#- name: create mapreduce_cluster_local_dir dirs
+#  file:
+#    path: "{{ item }}"
+#    state: "directory"
+#    owner: "{{ yarn_user }}"
+#    group: "{{ yarn_user }}"
+#  with_items: "{{ mapreduce_cluster_local_dir }}"
+
+
+#- name: put yarn-nodemanager-{{ env_name }}.rb eye config file
+#  template: src=nodemanager.rb dest=/etc/eye/yarn-nodemanager-{{ env_name }}.rb owner=root group=root mode=0644
+#  when: "not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>=')))"
+#
+#- name: load config in eye
+#  command: bash -c "source /usr/local/rvm/scripts/rvm && eye l /etc/eye/apps.eye"
+#  become: yes
+#  when: "not (ansible_distribution == 'Ubuntu' and (ansible_distribution_version|version_compare('16.04', '>=')))"
+
+- name: put systemd unit file to its destination
+  template: src=yarn-nodemanager.service dest=/etc/systemd/system/yarn-nodemanager-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  notify: systemctl daemon-reload
+
+- name: enable yarn-nodemanager service
+  service: name=yarn-nodemanager-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>=')) and (yarn_start_nodemanager | bool)"

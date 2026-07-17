@@ -1,0 +1,50 @@
+---
+# Step 1
+# upgrade all standby NNs
+# check NNs state after apply
+#
+- hosts: hdfs-namenodes[0]
+  become: yes
+  become_user: "{{ hadoop_user }}"
+  vars:
+    env_name: default
+  
+  tasks:
+  - name: get active NN
+    shell: >
+      {{ hadoop_distr_prefix }}-{{ env_name }}-current/bin/hdfs haadmin -getAllServiceState |
+      awk '$2=="active" {split($1,f,":"); print f[1]}'
+    register: get_active_nn
+    check_mode: no
+
+  - name: set as var
+    set_fact:
+      active_nn: "{{ get_active_nn.stdout }}"
+      standby_nns: "{{ groups['hdfs-namenodes'] | difference(get_active_nn.stdout) }}"
+
+  - name: print active NN
+    debug:
+      msg: "Active: {{ active_nn }} Standby: {{ standby_nns }}"
+
+- hosts: "{{ hostvars[groups['hdfs-namenodes'][0]].standby_nns }}"
+  become: yes
+  serial: 1
+  vars:
+    env_name: default
+
+  roles:
+  - role: hadoop
+  - role: hdfs-zkfc
+  - role: hdfs-namenode
+
+  post_tasks:
+  - name: restart zkfc
+    systemd:
+      daemon_reload: yes
+      name: "hdfs-zkfc-{{ env_name }}"
+      state: restarted
+  - name: restart NN
+    systemd:
+      daemon_reload: yes
+      name: "hdfs-namenode-{{ env_name }}"
+      state: restarted

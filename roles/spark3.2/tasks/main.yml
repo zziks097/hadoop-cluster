@@ -1,0 +1,127 @@
+- set_fact:
+    spark3_2_package_name: "spark-3.2.0-bin-hadoop3.2.tgz"
+    spark3_2_package_path: "/opt/spark-3.2.0-bin-hadoop3.2.tgz"
+    spark3_2_application_path: "/opt/spark-3.2"
+    spark3_2_current_link: "/opt/spark-3.2-current"
+    spark3_2_application_conf_path: "/etc/spark-3.2"
+
+- name: check Spark package
+  stat: path=/opt/{{ spark3_2_package_name }}
+  register: spark3_2_package_exists
+
+- name: download Spark3.2
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/spark/{{ spark3_2_package_name }}"
+    dest: "/opt/{{ spark3_2_package_name }}"
+    timeout: 60
+    validate_certs: false
+  when: not spark3_2_package_exists.stat.exists
+
+- name: unpack Spark
+  unarchive:
+    copy: no
+    src: "/opt/{{ spark3_2_package_name }}"
+    dest: "/opt"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: install rsync
+  apt: name=rsync
+
+
+- name: create dir hdfs for spark3.2
+  include_tasks: main_new_install.yml
+  when: new_install_spark_3_2 is defined
+
+- name: create {{ spark_application_path }}
+  shell: rsync -av --exclude=conf/ {{ spark3_2_application_path }}.0-bin-hadoop3.2/ {{ spark3_2_application_path }}/
+  args:
+    creates: "{{ spark3_2_application_path }}"
+
+- name: create a -current link
+  file: state=link src={{ spark3_2_application_path }} dest={{ spark3_2_application_path }}-current
+
+
+- name: add Spark user
+  user: name={{ spark_user }} state=present
+
+- name: Create conf directory
+  file:
+    path: "{{ spark3_2_application_path }}/conf"
+    owner: "{{ spark_user }}"
+    state: directory
+
+- name: Create logs directory
+  file:
+    path: "{{ spark3_2_log_dir }}"
+    owner: "{{ spark_user }}"
+    state: directory
+
+- name: create Spark config dir
+  file: path={{ spark3_2_application_conf_path }} state=directory owner=root group=root mode=0755
+
+- name: put {{ spark3_2_application_conf_path }}/spark-env.sh
+  template: src=spark-env.sh dest={{ spark3_2_application_conf_path }}/spark-env.sh owner=root group=root mode=0644 backup=yes
+  register: spark_env_sh
+
+- name: create {{ spark3_2_application_path }}-current/conf/spark-env.sh
+  file: state=link src={{ spark3_2_application_conf_path }}/spark-env.sh dest={{ spark3_2_application_path }}/conf/spark-env.sh
+
+
+- name: put {{ spark3_2_application_conf_path }}/spark-defaults.conf
+  template: src=spark-defaults.conf dest={{ spark3_2_application_conf_path }}/spark-defaults.conf owner=root group=root mode=0644 backup=yes
+  register: spark_env_sh
+
+- name: create {{ spark3_2_application_path }}-current/conf/spark-defaults.conf
+  file: state=link src={{ spark3_2_application_conf_path }}/spark-defaults.conf dest={{ spark3_2_application_path }}/conf/spark-defaults.conf
+
+
+- name: put {{ spark3_2_application_conf_path }}/metrics.properties
+  template: src=metrics.properties dest={{ spark3_2_application_conf_path }}/metrics.properties owner=root group=root mode=0644 backup=yes
+
+
+- name: create {{ spark_current_link }}/conf/metrics.properties
+  file: state=link src={{ spark3_2_application_conf_path }}/metrics.properties dest={{ spark3_2_application_path }}/conf/metrics.properties
+
+- name: create {{ spark3_2_application_path }}-current/conf/core-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/core-site.xml dest={{ spark3_2_application_path }}/conf/core-site.xml
+
+
+- name: create {{ spark3_2_application_path }}-current/conf/hdfs-site.xml
+  file: state=link src=/etc/hadoop-{{ env_name }}/hdfs-site.xml dest={{ spark3_2_application_path }}/conf/hdfs-site.xml
+
+
+- name: check if hive-site.xml exists
+  stat:
+    path: /etc/hive-{{ env_name }}/hive-site.xml
+  register: hive_site_xml
+
+- name: create {{ spark3_2_application_path }}-current/conf/hive-site.xml
+  file: state=link src=/etc/hive-{{ env_name }}/hive-site.xml dest={{ spark3_2_application_path }}/conf/hive-site.xml
+  when: hive_site_xml.stat.exists == true
+
+
+- name: put spark-3.2 jars in local
+  copy:
+    src: "{{ item }}"
+    dest: "{{ spark3_2_application_path }}/jars/"
+    mode: "u=rw,g=r,o=r"
+  loop: "{{ spark3_2_jars_opt }}"
+
+
+  # START JAVA 11
+- name: download java 11
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/oracle-jdk-11/jdk-11.0.12_linux-x64_bin.tar.gz"
+    dest: "/usr/lib/jvm/"
+    timeout: 60
+    validate_certs: false
+  when: java11 is defined
+
+- name: unpack java 11
+  unarchive:
+    copy: no
+    src: "/usr/lib/jvm/jdk-11.0.12_linux-x64_bin.tar.gz"
+    dest: "/usr/lib/jvm/"
+  when: java11 is defined
+
+# STOP JAVA 11

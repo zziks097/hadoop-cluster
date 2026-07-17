@@ -1,0 +1,333 @@
+- set_fact:
+    hive_package_name: "apache-hive-{{ hive_version }}-{{ hive_package_type }}.tar.gz"
+    hive_package_path: "{{ hive_unarchive_prefix }}/hive-{{ hive_version }}-{{ hive_package_type }}.tar.gz"
+    hive_application_path: "{{ hive_distr_prefix }}-{{ env_name }}-{{ hive_version }}"
+    hive_current_link: "{{ hive_distr_prefix }}-{{ env_name }}-current"
+
+- name: check Hive package
+  stat: path={{ hive_package_path }}
+  register: hive_package_exists
+
+- name: download Hive
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/hive/apache-hive-{{ hive_version }}-bin.tar.gz"
+    dest: "{{ hive_package_path }}"
+    timeout: 60
+    validate_certs: false
+  when: not hive_package_exists.stat.exists
+
+- name: unpack Hive
+  unarchive:
+    copy: no
+    src: "{{ hive_package_path }}"
+    dest: "{{ hive_unarchive_prefix }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: install rsync
+  apt: name=rsync
+
+- name: create {{ hive_application_path }}
+  shell: rsync -av --exclude=conf/ {{ hive_unarchive_prefix }}/apache-hive-{{ hive_version }}-{{ hive_package_type }}/ {{ hive_application_path }}/
+  args:
+    creates: "{{ hive_application_path }}"
+
+- name: create a -current link
+  file: state=link src={{ hive_application_path }} dest={{ hive_current_link }}
+  ignore_errors: "{{ ansible_check_mode }}"
+  
+- name: add Hive user
+  user: name={{ hive_user }} group={{ hive_group }} state=present
+
+- name: Create conf directory
+  file:
+    path: "{{ hive_application_path }}/conf"
+    owner: "{{ hive_user }}"
+    group: "{{ hive_group }}"
+    state: directory
+
+- name: Create logs directory
+  file:
+    path: "{{ hive_log_dir }}"
+    owner: "{{ hive_user }}"
+    group: "{{ hive_group }}"
+    state: directory
+
+- name: create Hive config dir
+  file: path=/etc/hive-{{ env_name }} state=directory owner=root group=root mode=0755
+
+- name: put /etc/hive-{{ env_name }}/hive-env.sh
+  template: src=hive-env.sh dest=/etc/hive-{{ env_name }}/hive-env.sh owner=root group=root mode=0644 backup=yes
+  register: hive_env_sh
+
+- name: create {{ hive_current_link }}/conf/hive-env.sh
+  file: state=link src=/etc/hive-{{ env_name }}/hive-env.sh dest={{ hive_current_link }}/conf/hive-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hive-{{ env_name }}/hive-site.xml
+  template: src=hive-site.xml dest=/etc/hive-{{ env_name }}/hive-site.xml owner=root group=root mode=0644 backup=yes
+  register: hive_site_xml
+
+- name: create {{ hive_current_link }}/conf/hive-site.xml
+  file: state=link src=/etc/hive-{{ env_name }}/hive-site.xml dest={{ hive_current_link }}/conf/hive-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hive-{{ env_name }}/ivysettings.xml
+  template: src=ivysettings.xml dest=/etc/hive-{{ env_name }}/ivysettings.xml owner=root group=root mode=0644 backup=yes
+  register: ivysettings_xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create {{ hive_current_link }}/conf/ivysettings.xml
+  file: state=link src=/etc/hive-{{ env_name }}/ivysettings.xml dest={{ hive_current_link }}/conf/ivysettings.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: put /etc/hive-{{ env_name }}/parquet-logging.properties
+  template: src=parquet-logging.properties dest=/etc/hive-{{ env_name }}/parquet-logging.properties owner=root group=root mode=0644 backup=yes
+  register: parquet_logging_properties
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: create {{ hive_current_link }}/conf/parquet-logging.properties
+  file: state=link src=/etc/hive-{{ env_name }}/parquet-logging.properties dest={{ hive_current_link }}/conf/parquet-logging.properties
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Create share directory
+  file:
+    path: "{{ hive_application_path }}/share"
+    owner: "{{ hive_user }}"
+    group: "{{ hive_group }}"
+    state: directory
+
+- name: Copy libs for hdfs
+  shell: rsync -av {{ hive_application_path }}/lib/ {{ hive_application_path }}/share/
+
+- name: Copy hive-site.xml for hdfs
+  shell: rsync -av /etc/hive-{{ env_name }}/hive-site.xml {{ hive_application_path }}/share/
+
+- name: Create archive libs
+  archive:
+    path: "{{ hive_application_path }}/lib/*"
+    dest: "{{ hive_application_path }}/share/hive.tar.gz"
+    exclude_path:
+      - "{{ hive_application_path }}/share/hive-site.xml"
+    format: gz
+  ignore_errors: "{{ ansible_check_mode }}"
+
+
+- name: Create dir hive in hdfs
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir -p /hive/warehouse"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: Put archive for hdfs
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -put -f {{ hive_application_path }}/share/hive.tar.gz /hive/"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: Put hive-site.xml for hdfs
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -put -f /etc/hive-{{ env_name }}/hive-site.xml /hive/"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+
+- name: Create aux directory
+  file:
+    path: "{{ hive_application_path }}/aux"
+    owner: "{{ hive_user }}"
+    group: "{{ hive_group }}"
+    state: directory
+  
+- name: put Hive Hudi jars in place
+  copy:
+    src: "{{ item }}"
+    dest: "{{ hive_current_link }}/aux/"
+    mode: "u=rw,g=r,o=r"
+  loop: "{{ hive_aux_jars }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: add {{ hive_current_link }}/bin to path and set HIVE_HOME
+  copy: 
+    dest: /etc/profile.d/hive.sh
+    mode: 0644
+    content: |
+      export PATH=${PATH}:{{ hive_current_link }}/bin
+      export HIVE_HOME={{ hive_current_link }}
+  when: ansible_distribution == 'Ubuntu'
+
+
+# Hive - Tez - START
+- name: "Check Tez package"
+  stat: path=/opt/apache-tez-0.9.2-bin.tar.gz
+  register: tez_package_exists
+  when: tez_enable|default(false)|bool == true
+
+- name: "Download Tez"
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/tez/apache-tez-0.9.2-bin.tar.gz"
+    dest: "/opt/apache-tez-0.9.2-bin.tar.gz"
+    timeout: 60
+    validate_certs: false
+  when: tez_enable|default(false)|bool == true
+
+- name: "Unpack Tez"
+  unarchive:
+    copy: no
+    src: "/opt/apache-tez-0.9.2-bin.tar.gz"
+    dest: "/opt"
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+
+- name: "Create /opt/tez"
+  shell: rsync -av --exclude=conf/ /opt/apache-tez-0.9.2-bin/ /opt/tez/
+  args:
+    creates: "/opt/tez"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create Tez config dir"
+  file: path=/etc/tez-{{ env_name }} state=directory owner=root group=root mode=0755
+  when: tez_enable|default(false)|bool == true
+
+
+- name: "Create Tez config dir opt"
+  file: path=/opt/tez/conf state=directory mode=0755
+  when: tez_enable|default(false)|bool == true
+
+- name: "Put /etc/tez-{{ env_name }}/tez-env.sh"
+  template: src=tez-env.sh dest=/etc/tez-{{ env_name }}/tez-env.sh owner=root group=root mode=0755 backup=yes
+  register: tez_env_sh
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create ln /opt/tez/conf/tez-env.sh"
+  file: state=link src=/etc/tez-{{ env_name }}/tez-env.sh dest=/opt/tez/conf/tez-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Put /etc/tez-{{ env_name }}/tez-site.xml"
+  template: src=tez-site.xml dest=/etc/tez-{{ env_name }}/tez-site.xml owner=root group=root mode=0644 backup=yes
+  register: tez_site_xml
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create /opt/tez/conf/tez-site.xml"
+  file: state=link src=/etc/tez-{{ env_name }}/tez-site.xml dest=/opt/tez/conf/tez-site.xml
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create dir TEZ HDFS /apps/tez"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -mkdir -p /apps/tez/"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+  when:
+    - tez_enable|default(false)|bool == true
+
+- name: "PUT /apps/tez"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -put -f /opt/tez/share/tez.tar.gz /apps/tez/"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+  when: tez_enable|default(false)|bool == true
+
+
+- name: "Chown /apps/tez"
+  command: "/opt/hadoop-default-current/bin/hdfs --config /etc/hadoop-default dfs -chown -R hive:hadoop /apps/tez"
+  become: true
+  become_user: hadoop
+  async: "{{ ansible_check_mode | ternary(0, 10800) }}"
+  run_once: true
+  when: tez_enable|default(false)|bool == true
+
+
+- name: "Create Tez webapps dir"
+  file: path=/opt/tez/webapps state=directory mode=0755
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create Tez UI dir"
+  file: path=/opt/tez/webapps/tez-ui state=directory mode=0755
+  when: tez_enable|default(false)|bool == true
+
+- name: "Check Tez UI package"
+  stat: path=/opt/tez-ui.tar.gz
+  register: tez_ui_package_exists
+  when: tez_enable|default(false)|bool == true
+
+- name: "Download Tez UI"
+  get_url:
+    url: "https://nexus.infra.crpt.tech/repository/apache-archive/tez/tez-ui.tar.gz"
+    dest: "/opt/tez/tez-ui.tar.gz"
+    timeout: 60
+    validate_certs: false
+  when: tez_enable|default(false)|bool == true
+
+- name: "Unpack Tez"
+  unarchive:
+    copy: no
+    src: "/opt/tez/tez-ui.tar.gz"
+    dest: "/opt/tez/webapps/tez-ui"
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Change TEZ permission"
+  file:
+    path: /opt/tez
+    recurse: yes
+    owner: "{{ hive_user }}"
+    group: "{{ hive_group }}"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create Tez config dir"
+  file: path=/srv/data/01/hadoop-yarn/leveldb-timeline-store state=directory owner=hadoop group=hadoop mode=0755
+  when: tez_enable|default(false)|bool == true
+
+- name: "Change TEZ permission"
+  file:
+    path: /srv/data/01/hadoop-yarn/leveldb-timeline-store
+    recurse: yes
+    owner: "hadoop"
+    group: "hadoop"
+  when: tez_enable|default(false)|bool == true
+
+
+- name: "Put /etc/hive-{{ env_name }}/hive-metastore-env.sh"
+  template: src=hive-metastore-env.sh dest=/etc/hive-{{ env_name }}/hive-metastore-env.sh owner=root group=root mode=0644 backup=yes
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create /opt/tez/conf/hive-metastore-env.sh"
+  file: state=link src=/etc/hive-{{ env_name }}/hive-metastore-env.sh dest={{ hive_current_link }}/conf/hive-metastore-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+- name: "Put /etc/hive-{{ env_name }}/hive-server2-env.sh"
+  template: src=hive-metastore-env.sh dest=/etc/hive-{{ env_name }}/hive-server2-env.sh owner=root group=root mode=0644 backup=yes
+  when: tez_enable|default(false)|bool == true
+
+- name: "Create /opt/tez/conf/hive-server2-env.sh"
+  file: state=link src=/etc/hive-{{ env_name }}/hive-server2-env.sh dest={{ hive_current_link }}/conf/hive-server2-env.sh
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: tez_enable|default(false)|bool == true
+
+# Hive - Tez - STOP
+
+- name: put hive systemd unit file to its destination
+  template: src=hive.service dest=/etc/systemd/system/hive-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  notify: systemctl daemon-reload
+
+- name: enable hive-{{ env_name }} service
+  service: name=hive-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+
+- name: put hive-metastore systemd unit file to its destination
+  template: src=hive-metastore.service dest=/etc/systemd/system/hive-metastore-{{ env_name }}.service owner=root group=root mode=0644
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  notify: systemctl daemon-reload
+
+- name: enable hive-metastore-{{ env_name }} service
+  service: name=hive-metastore-{{ env_name }} enabled=yes state=started
+  when: "ansible_distribution == 'Ubuntu' and (ansible_distribution_version is version_compare('16.04', '>='))"
+  
